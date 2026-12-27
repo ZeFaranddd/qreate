@@ -1,1036 +1,4442 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QR Code Studio</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
-
-  :root {
-    --ink: #17162b;
-    --muted: #77768e;
-    --line: #e8e7f2;
-    --panel: rgba(255,255,255,.84);
-    --primary: #6c4cff;
-    --primary-dark: #5031d6;
-    --primary-soft: #eeeaff;
-    --cyan: #34c8f5;
-    --shadow: 0 28px 80px rgba(60,48,135,.16);
-  }
-  * { box-sizing: border-box; }
-  html { min-width: 320px; background: #eeefff; }
-  body {
-    font-family: 'DM Sans', sans-serif; color: var(--ink); min-height: 100vh; margin: 0;
-    padding: 28px; overflow-x: hidden;
-    background:
-      radial-gradient(circle at 10% 10%, rgba(255,255,255,.95) 0 10%, transparent 32%),
-      radial-gradient(circle at 91% 8%, rgba(166,222,255,.55), transparent 27%),
-      radial-gradient(circle at 82% 92%, rgba(160,126,255,.27), transparent 32%),
-      linear-gradient(135deg, #f4f4ff 0%, #ecf4ff 48%, #f1edff 100%);
-  }
-  body::before, body::after {
-    content: ''; position: fixed; pointer-events: none; filter: blur(2px); opacity: .7; z-index: 0;
-  }
-  body::before { width: 360px; height: 360px; left: -140px; bottom: -150px; border-radius: 48% 52% 70% 30%; background: linear-gradient(135deg,#dccfff,#bfeaff); transform: rotate(22deg); }
-  body::after { width: 290px; height: 290px; right: -100px; top: 24%; border-radius: 63% 37% 44% 56%; border: 64px solid rgba(255,255,255,.42); transform: rotate(-18deg); }
-  button, input, select, textarea { font: inherit; }
-  button, .file-btn { -webkit-tap-highlight-color: transparent; }
-  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .file-btn:focus-visible { outline: 3px solid rgba(108,76,255,.2); outline-offset: 2px; }
-
-  .app {
-    position: relative; z-index: 1; max-width: 1240px; min-height: calc(100vh - 56px); margin: 0 auto;
-    background: rgba(255,255,255,.74); border: 1px solid rgba(255,255,255,.92); border-radius: 28px;
-    box-shadow: var(--shadow), inset 0 1px 0 #fff; overflow: hidden;
-    display: grid; grid-template-columns: minmax(340px, .87fr) minmax(500px, 1.13fr);
-    backdrop-filter: blur(24px);
-  }
-  .left {
-    position: sticky; top: 0; align-self: start; min-height: calc(100vh - 56px); padding: 34px;
-    display: flex; flex-direction: column; text-align: center; overflow: hidden;
-    background:
-      radial-gradient(circle at 70% 30%, rgba(51,203,249,.26), transparent 30%),
-      radial-gradient(circle at 20% 82%, rgba(129,80,255,.28), transparent 32%),
-      linear-gradient(145deg, #15152b 0%, #10101f 63%, #1b1640 100%);
-  }
-  .left::before { content:''; position:absolute; inset: 17% -28% auto 20%; height:360px; border: 1px solid rgba(74,211,255,.35); border-radius:50%; transform:rotate(-20deg); box-shadow: 0 0 34px rgba(69,198,255,.24), inset 0 0 34px rgba(99,72,255,.18); pointer-events:none; }
-  .left::after { content:''; position:absolute; width:280px; height:280px; left:-110px; bottom:-150px; border-radius:40% 60% 54% 46%; background:linear-gradient(135deg,rgba(104,64,255,.72),rgba(45,199,255,.12)); filter:blur(8px); pointer-events:none; }
-  .left > * { position: relative; z-index: 1; }
-  h1 { font-family:'Manrope',sans-serif; color:#fff; font-size:20px; line-height:1.2; margin:0 auto 28px 0; display:flex; align-items:center; gap:10px; letter-spacing:-.02em; }
-  h1::before { content:''; width:34px; height:34px; border-radius:10px; background: linear-gradient(135deg,#8a60ff,#4d27dc); box-shadow:0 8px 22px rgba(111,67,255,.38); background-image: linear-gradient(90deg,transparent 42%,rgba(255,255,255,.92) 42% 58%,transparent 58%),linear-gradient(transparent 42%,rgba(255,255,255,.92) 42% 58%,transparent 58%),linear-gradient(135deg,#8a60ff,#4d27dc); background-size:12px 12px,12px 12px,100% 100%; background-position:7px 7px,15px 15px,0 0; background-repeat:no-repeat; }
-  .pv-tools { order: 2; display:flex; gap:8px; justify-content:center; margin:18px 0 0; }
-  .pv-tools button { width:38px; height:34px; padding:0; font-size:0; color:#dcd9ff; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:10px; transition:.2s; }
-  .pv-tools button::before { content:''; display:block; width:14px; height:14px; margin:auto; border-radius:4px; border:2px solid currentColor; }
-  .pv-tools button:nth-child(1)::before { background:repeating-conic-gradient(#777 0 25%,#eee 0 50%) 0/7px 7px; }
-  .pv-tools button:nth-child(2)::before { background:#fff; }
-  .pv-tools button:nth-child(3)::before { background:#17162b; }
-  .pv-tools button:hover, .pv-tools button.sel { color:#fff; border-color:#866fff; background:rgba(108,76,255,.3); transform:translateY(-1px); }
-  .qr-wrap { order:1; position:relative; width:min(88%,360px); aspect-ratio:1; margin:auto; padding:26px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:36px; background:#fff; border:1px solid rgba(255,255,255,.8); box-shadow:0 28px 60px rgba(0,0,0,.28),0 0 0 12px rgba(255,255,255,.045),0 0 70px rgba(62,169,255,.28); }
-  .qr-wrap::after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 1px 0 rgba(255,255,255,.85); pointer-events:none; }
-  .qr-wrap img { width:100%; height:100%; display:none; object-fit:contain; }
-  .pv-checker { background-color:#fff; background-image:linear-gradient(45deg,#f1f1f5 25%,transparent 25%,transparent 75%,#f1f1f5 75%),linear-gradient(45deg,#f1f1f5 25%,transparent 25%,transparent 75%,#f1f1f5 75%); background-size:16px 16px; background-position:0 0,8px 8px; }
-  .pv-white { background:#fff; } .pv-dark { background:#191827; }
-  .placeholder { color:#918fa5; font-size:14px; padding:22px; line-height:1.5; }
-  .error { color:#ff9aab; font-size:13px; padding:16px; }
-  #info { order:3; margin:18px auto 0; min-height:38px; max-width:370px; font-size:12px; font-weight:600; line-height:1.45; }
-  .ok{color:#68e3a2}.mid{color:#ffc766}.bad{color:#ff8c9d}
-  .actions { order:4; display:grid; grid-template-columns:1fr 1fr auto; gap:8px; width:100%; max-width:410px; margin:14px auto 0; }
-  .left > .row { order:5; justify-content:center; color:#c1bfd1; }
-  .toast { order:6; min-height:18px; margin-top:8px; font-size:12px; color:#74e0a9; }
-  .hint { order:7; margin-top:auto; padding-top:22px; color:#7e7b97; font-size:10.5px; line-height:1.5; }
-
-  .right { position:relative; min-width:0; height:calc(100vh - 56px); overflow:auto; padding:38px 42px 54px; background:rgba(255,255,255,.8); scrollbar-width:thin; scrollbar-color:#d9d3ff transparent; }
-  .right::before { content:'Sesuaikan QR Anda'; display:block; font-family:'Manrope',sans-serif; font-size:26px; line-height:1.2; font-weight:800; letter-spacing:-.035em; margin-bottom:4px; color:#18172c; }
-  .right::after { content:'Setiap perubahan langsung tampil di preview.'; position:absolute; top:72px; left:42px; color:#8a879a; font-size:13px; }
-  .sec-title { display:flex; align-items:center; gap:10px; margin:30px 0 12px; color:#35324d; font-size:12px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; }
-  .sec-title::after { content:''; flex:1; height:1px; background:var(--line); }
-  .sec-title:first-child { margin-top:54px; }
-  textarea { width:100%; min-height:84px; padding:16px 18px; color:#27253d; background:#f7f7fc; border:1px solid #e7e5ef; border-radius:15px; font-size:14px; resize:vertical; outline:none; transition:.2s; box-shadow:inset 0 1px 0 #fff; }
-  textarea:hover { border-color:#d5d0ee; } textarea:focus { border-color:#8066f1; background:#fff; box-shadow:0 0 0 4px rgba(108,76,255,.08); }
-  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .tile { min-width:0; padding:13px 8px 10px; cursor:pointer; color:#6d6981; background:#f7f7fb; border:1px solid #eceaf2; border-radius:14px; transition:.18s ease; }
-  .tile:hover { background:#fff; border-color:#cbc2fa; transform:translateY(-2px); box-shadow:0 8px 22px rgba(72,54,139,.08); }
-  .tile.sel { color:#5940d5; background:#f0edff; border-color:#785df0; box-shadow:inset 0 0 0 1px #785df0; }
-  .tile svg { width:42px; height:42px; display:block; margin:0 auto 7px; }
-  .tile span { display:block; overflow:hidden; font-size:11px; line-height:1.25; text-overflow:ellipsis; }
-  .row { display:flex; align-items:center; gap:10px; margin:11px 0; color:#666377; font-size:12.5px; }
-  .row > label:first-child,.row > .lbl { min-width:104px; color:#4a475e; font-weight:600; }
-  .row input[type=range] { flex:1; min-width:0; accent-color:var(--primary); }
-  .row select,.row input[type=text].plain { flex:1; min-width:0; padding:9px 11px; color:#454158; background:#f8f8fc; border:1px solid #e3e1ec; border-radius:10px; font-size:12px; }
-  .val { min-width:42px; text-align:right; color:#9692a5; font-variant-numeric:tabular-nums; }
-  .radios { display:flex; gap:14px; flex-wrap:wrap; }.radios label,.check{display:flex;align-items:center;gap:6px;cursor:pointer}.radios input,.check input{accent-color:var(--primary)}
-  .cf { display:inline-flex; align-items:center; gap:7px; }
-  .cf input[type=color] { width:36px; height:32px; padding:2px; cursor:pointer; background:#fff; border:1px solid #dedbe9; border-radius:9px; }
-  .cf input[type=text] { width:90px; padding:7px 8px; color:#49455c; background:#fafafe; border:1px solid #dedbe9; border-radius:9px; outline:none; font-family:ui-monospace,Consolas,monospace; font-size:11px; text-transform:uppercase; }
-  .cf input[type=text]:focus{border-color:var(--primary)}.cf input.bad{border-color:#e34d68}
-  .chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
-  .chip { padding:8px 13px; cursor:pointer; color:#676279; background:#f4f3f9; border:1px solid #e6e4ee; border-radius:999px; font-size:11px; transition:.18s; }
-  .chip:hover { border-color:#cfc6f9; background:#fff; }.chip.sel{color:#fff;background:linear-gradient(135deg,#7c5cff,#5737dd);border-color:transparent;box-shadow:0 7px 16px rgba(96,64,222,.22)}
-  .panel{display:none}.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.preset{width:44px;height:28px;padding:0;cursor:pointer;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 1px #ddd9eb}.preset:hover{box-shadow:0 0 0 2px var(--primary)}
-  .gbar-wrap{position:relative;margin:6px 10px;padding-bottom:32px}.gbar{height:30px;cursor:copy;border:1px solid #d5d2e6;border-radius:9px;touch-action:none}.gstops{position:absolute;left:0;right:0;top:30px;height:30px}.gstop{position:absolute;top:2px;width:20px;height:26px;margin-left:-10px;cursor:grab;touch-action:none}.gstop i{display:block;width:18px;height:18px;margin:4px 1px 0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #8a8fb0,0 2px 5px rgba(0,0,0,.3)}.gstop.sel i{box-shadow:0 0 0 2px var(--cyan),0 2px 5px rgba(0,0,0,.3)}.gstop:active{cursor:grabbing}.gtip,.note{color:#9995a7;font-size:10.5px;line-height:1.5}.pos-in{width:62px;padding:7px;border:1px solid #dedbe9;border-radius:8px;font-size:12px}
-  .thumb{width:42px;height:42px;display:none;object-fit:cover;border:1px solid #ddd;border-radius:9px}.logo-box{padding:15px;background:#fafafe;border:1px dashed #d7d3e7;border-radius:14px}.logo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#logoOpts{display:none;margin-top:10px}
-  button,.file-btn{padding:10px 15px;cursor:pointer;border:0;border-radius:11px;font-size:12px;transition:transform .15s,box-shadow .2s,opacity .2s}.file-btn{display:inline-block;color:#5b45ce;background:#eeeaff}.file-btn:hover{background:#e7e1ff}button:active,.file-btn:active{transform:scale(.97)}button:disabled{cursor:not-allowed;opacity:.38}.btn-primary{color:#fff;background:linear-gradient(135deg,#855dff,#5932dc);box-shadow:0 8px 18px rgba(94,57,218,.25)}.btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 11px 23px rgba(94,57,218,.33)}.btn-secondary{color:#5b45ce;background:#eeeaff}.btn-secondary:hover{background:#e4deff}.btn-small{padding:7px 10px;font-size:11px}.btn-ghost{display:none;padding:8px;color:#d54a64;background:transparent}
-
-  @media(max-width:900px){body{padding:14px}.app{grid-template-columns:1fr;min-height:auto;border-radius:22px}.left{position:relative;min-height:auto;padding:26px}.qr-wrap{width:min(72vw,330px)}.hint{margin-top:10px}.right{height:auto;overflow:visible;padding:32px 26px 44px}.right::after{top:64px;left:26px}.sec-title:first-child{margin-top:54px}}
-  @media(max-width:560px){body{padding:0;background:#fff}.app{border:0;border-radius:0;box-shadow:none}.left{padding:22px 18px 24px}.qr-wrap{width:min(78vw,300px);padding:20px;border-radius:28px}.actions{grid-template-columns:1fr 1fr}.actions .btn-secondary{grid-column:1/-1}.right{padding:28px 18px 42px}.right::before{font-size:23px}.right::after{top:59px;left:18px}.tiles{grid-template-columns:repeat(2,1fr)}.row{flex-wrap:wrap}.row>label:first-child,.row>.lbl{min-width:100%}.sec-title:first-child{margin-top:54px}}
-</style>
-</head>
-<body>
-<div class="app">
-
-  <!-- ============ KIRI: preview ============ -->
-  <aside class="left">
-    <h1>QR Studio</h1>
-    <div class="pv-tools" id="pvTools">
-      <button type="button" data-bg="pv-checker" class="sel" title="Kotak-kotak (transparan)">Checker</button>
-      <button type="button" data-bg="pv-white" title="Putih">White</button>
-      <button type="button" data-bg="pv-dark" title="Gelap">Dark</button>
-    </div>
-    <div class="qr-wrap pv-checker" id="qrWrap">
-      <span class="placeholder" id="placeholder">QR code akan muncul di sini</span>
-      <img id="qrImg" alt="QR Code">
-    </div>
-    <div id="info"><div id="covLine"></div><div id="conLine"></div></div>
-
-    <div class="actions">
-      <button class="btn-primary" id="downloadPng" disabled>Download PNG</button>
-      <button class="btn-primary" id="downloadSvg" disabled>Download SVG</button>
-      <button class="btn-secondary" id="copyBtn" disabled>Salin</button>
-    </div>
-    <div class="row" style="justify-content:center; margin-top:12px">
-      <span class="lbl" style="min-width:0">Ukuran PNG</span>
-      <select id="pngSize" class="plain" style="flex:0 0 auto; width:110px">
-        <option value="512">512 px</option>
-        <option value="1024" selected>1024 px</option>
-        <option value="2048">2048 px</option>
-        <option value="4096">4096 px</option>
-      </select>
-    </div>
-    <div class="toast" id="toast"></div>
-    <div class="hint">Klik kanan QR → Copy image juga bisa. Background mengikuti pengaturan "Background" di bawah (default transparan).</div>
-  </aside>
-
-  <!-- ============ KANAN: pengaturan ============ -->
-  <main class="right">
-
-    <div class="sec-title">Isi QR</div>
-    <textarea id="inputText" placeholder="Ketik teks, link, atau apa saja di sini...">https://figma.com</textarea>
-
-    <div class="sec-title">Gaya</div>
-    <div class="tiles" id="tiles"></div>
-    <div class="row" id="dotRow" style="display:none; margin-top:14px">
-      <label for="dotSize">Ukuran titik</label>
-      <input type="range" id="dotSize" class="rerender" min="55" max="100" value="85" data-unit="%">
-      <span class="val"></span>
-    </div>
-    <div class="row" style="margin-top:14px">
-      <label for="eyeSel">Bentuk mata</label>
-      <select id="eyeSel" class="rerender">
-        <option value="auto">Otomatis (ikut gaya)</option>
-        <option value="square">Kotak</option>
-        <option value="rounded">Kotak bulat</option>
-        <option value="circle">Bulat</option>
-      </select>
-    </div>
-    <div class="row">
-      <label class="check lbl"><input type="checkbox" id="eyeSep" class="rerender"> Warna mata sendiri</label>
-      <span id="eyeField" style="display:none"></span>
-    </div>
-
-    <div class="sec-title">Warna</div>
-    <div class="chips" id="fillChips">
-      <button type="button" class="chip sel" data-type="solid">Solid</button>
-      <button type="button" class="chip" data-type="linear">Linear</button>
-      <button type="button" class="chip" data-type="radial">Radial</button>
-      <button type="button" class="chip" data-type="conic">Angular</button>
-      <button type="button" class="chip" data-type="diamond">Diamond</button>
-      <button type="button" class="chip" data-type="image">Gambar</button>
-    </div>
-
-    <!-- solid -->
-    <div class="panel" id="panelSolid">
-      <div class="row"><span class="lbl">Warna (HEX)</span><span id="solidField"></span></div>
-    </div>
-
-    <!-- gradien -->
-    <div class="panel" id="panelGrad">
-      <div class="presets" id="presets"></div>
-      <div class="gbar-wrap">
-        <div class="gbar" id="gbar"></div>
-        <div class="gstops" id="gstops"></div>
-      </div>
-      <p class="gtip">Klik bar untuk menambah titik warna, geser titik untuk memindah.</p>
-      <div class="row">
-        <span class="lbl">Titik terpilih</span>
-        <span id="stopField"></span>
-        <input type="number" class="pos-in" id="stopPos" min="0" max="100" step="1" title="Posisi (%)"> <span>%</span>
-        <button type="button" class="btn-secondary btn-small" id="stopDel">Hapus</button>
-        <button type="button" class="btn-secondary btn-small" id="stopRev">⇄ Balik</button>
-      </div>
-      <div class="row" data-for="linear conic">
-        <label for="gAngle" id="angleLbl">Sudut</label>
-        <input type="range" id="gAngle" class="rerender" min="0" max="360" value="45" data-unit="°">
-        <span class="val"></span>
-      </div>
-      <div class="row" data-for="radial conic diamond">
-        <label for="gCx">Pusat X</label>
-        <input type="range" id="gCx" class="rerender" min="-50" max="150" value="50" data-unit="%">
-        <span class="val"></span>
-      </div>
-      <div class="row" data-for="radial conic diamond">
-        <label for="gCy">Pusat Y</label>
-        <input type="range" id="gCy" class="rerender" min="-50" max="150" value="50" data-unit="%">
-        <span class="val"></span>
-      </div>
-      <div class="row" data-for="radial">
-        <label for="gRad">Radius</label>
-        <input type="range" id="gRad" class="rerender" min="10" max="200" value="70" data-unit="%">
-        <span class="val"></span>
-      </div>
-      <div class="row" data-for="diamond">
-        <label for="gDia">Ukuran</label>
-        <input type="range" id="gDia" class="rerender" min="10" max="200" value="100" data-unit="%">
-        <span class="val"></span>
-      </div>
-    </div>
-
-    <!-- gambar -->
-    <div class="panel" id="panelImage">
-      <div class="logo-row">
-        <label class="file-btn" for="fillFile">Pilih gambar pengisi</label>
-        <input type="file" id="fillFile" accept="image/*" hidden>
-        <img class="thumb" id="fillThumb" alt="">
-        <button class="btn-ghost" id="fillRemove" type="button">Hapus</button>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <label for="iFit">Penyesuaian</label>
-        <select id="iFit" class="rerender">
-          <option value="cover">Isi penuh (cover)</option>
-          <option value="contain">Muat (contain)</option>
-          <option value="stretch">Rentangkan</option>
-        </select>
-      </div>
-      <div class="row"><label for="iZoom">Zoom</label>
-        <input type="range" id="iZoom" class="rerender" min="50" max="300" value="100" data-unit="%"><span class="val"></span></div>
-      <div class="row"><label for="iOx">Geser X</label>
-        <input type="range" id="iOx" class="rerender" min="-100" max="100" value="0" data-unit="%"><span class="val"></span></div>
-      <div class="row"><label for="iOy">Geser Y</label>
-        <input type="range" id="iOy" class="rerender" min="-100" max="100" value="0" data-unit="%"><span class="val"></span></div>
-      <div class="row"><label for="iDark">Gelapkan</label>
-        <input type="range" id="iDark" class="rerender" min="0" max="80" value="0" data-unit="%"><span class="val"></span></div>
-      <div class="row"><span class="lbl">Warna dasar</span><span id="baseField"></span></div>
-      <div class="note">Gambar hanya terlihat di dalam modul QR (bagian hitamnya), seperti QR dipakai sebagai mask. Bagian gambar yang terang bikin QR susah discan, jadi naikkan "Gelapkan" kalau perlu. Warna dasar dipakai di area yang tidak tertutup gambar.</div>
-    </div>
-
-    <div class="row" style="margin-top:16px">
-      <label for="fillOp">Opasitas</label>
-      <input type="range" id="fillOp" class="rerender" min="10" max="100" value="100" data-unit="%">
-      <span class="val"></span>
-    </div>
-    <div class="row">
-      <label for="bgSel">Background</label>
-      <select id="bgSel" class="rerender" style="flex:0 0 auto; width:130px">
-        <option value="none">Transparan</option>
-        <option value="color">Warna</option>
-      </select>
-      <span id="bgField" style="display:none"></span>
-    </div>
-
-    <div class="sec-title">Logo / Gambar tengah</div>
-    <div class="logo-box">
-      <div class="logo-row">
-        <label class="file-btn" for="logoFile">Pilih logo (PNG / SVG / JPG)</label>
-        <input type="file" id="logoFile" accept="image/*" hidden>
-        <button class="btn-ghost" id="removeLogo" type="button">Hapus logo</button>
-      </div>
-      <div id="logoOpts">
-        <div class="row" style="margin-top:12px">
-          <span class="lbl">Area kosong</span>
-          <div class="radios">
-            <label><input type="radio" name="maskMode" value="shape" class="rerender" checked> Ikuti bentuk gambar</label>
-            <label><input type="radio" name="maskMode" value="box" class="rerender"> Kotak</label>
-          </div>
-        </div>
-        <div class="row"><label for="logoSize">Ukuran logo</label>
-          <input type="range" id="logoSize" class="rerender" min="10" max="50" value="20" data-unit="%"><span class="val"></span></div>
-        <div class="row"><label for="padSize">Jarak sekitar</label>
-          <input type="range" id="padSize" class="rerender" min="0" max="20" value="7" data-div="10"><span class="val"></span></div>
-      </div>
-      <div class="note">Mode "Ikuti bentuk" membaca bagian transparan gambar, paling pas untuk PNG/SVG tanpa background. Gambar tanpa transparansi (JPG) otomatis jadi kotak.</div>
-    </div>
-  </main>
-</div>
-
-<script>
-/* ===PURE-START=== */
-const MARGIN = 3;       // margin (modul) di sekeliling QR
-const EXPORT = 1024;    // target resolusi dasar
-
-/* ---------- helper path ---------- */
-const f = v => +v.toFixed(3);
-const arc = (r, ex, ey) => r > 0 ? `A${f(r)} ${f(r)} 0 0 1 ${f(ex)} ${f(ey)}` : '';
-const circ = (cx, cy, r) =>
-  `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
-function rr(x, y, w, h, r) {
-  if (!r) return `M${f(x)} ${f(y)}h${w}v${h}h${-w}Z`;
-  return `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w)} ${f(y + r)}` +
-         `V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}` +
-         `H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}` +
-         `V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`;
-}
-
-/* ---------- warna ---------- */
-const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-function normHex(s) {
-  const m = HEX_RE.exec(String(s).trim());
-  if (!m) return null;
-  let h = m[1].toLowerCase();
-  if (h.length === 8) h = h.slice(0, 6);                       // alpha diabaikan
-  if (h.length === 3) h = h.split('').map(c => c + c).join('');
-  return '#' + h;
-}
-const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const rgb2hex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-function colorAt(stops, pos) {
-  const s = stops.slice().sort((a, b) => a.pos - b.pos);
-  if (pos <= s[0].pos) return s[0].color;
-  if (pos >= s[s.length - 1].pos) return s[s.length - 1].color;
-  for (let i = 0; i < s.length - 1; i++) {
-    const a = s[i], b = s[i + 1];
-    if (pos >= a.pos && pos <= b.pos) {
-      const t = b.pos === a.pos ? 0 : (pos - a.pos) / (b.pos - a.pos);
-      const A = hex2rgb(a.color), B = hex2rgb(b.color);
-      return rgb2hex(A.map((v, k) => v + (B[k] - v) * t));
-    }
-  }
-  return s[s.length - 1].color;
-}
-
-/* ---------- path modul data ---------- */
-function dataPath(g, n, style, ds, o) {
-  const has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && g[r][c];
-  const rad = ds / 2, gap = (1 - ds) / 2;
-  let d = '';
-
-  if (style === 'square') {
-    for (let r = 0; r < n; r++) {
-      let c = 0;
-      while (c < n) {
-        if (has(r, c)) {
-          const s = c;
-          while (has(r, c)) c++;
-          d += `M${o + s} ${o + r}h${c - s}v1h${s - c}z`;
-        } else c++;
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#3b3bf5" />
+    <title>QReate</title>
+    <meta
+      name="description"
+      content="Your link, your style, ready to scan. A free QR code maker. Style the modules and eyes, add colors, gradients and your logo, then download PNG or SVG. Runs in your browser."
+    />
+    <link rel="canonical" href="https://bikin-qr.vercel.app/" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201200%201200%22%3E%3Crect%20width%3D%221200%22%20height%3D%221200%22%20rx%3D%22260%22%20fill%3D%22%233b3bf5%22/%3E%3Cg%20transform%3D%22translate%28150%20150%29%22%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M708%200C847.176%200%20960%20112.824%20960%20252V556.67C960%20569.555%20949.555%20580%20936.67%20580H795.83C782.945%20580%20772.5%20569.555%20772.5%20556.67V269.4C772.5%20224.168%20735.832%20187.5%20690.6%20187.5H269.4C224.168%20187.5%20187.5%20224.168%20187.5%20269.4V690.6C187.5%20735.832%20224.168%20772.5%20269.4%20772.5H556.67C569.555%20772.5%20580%20782.945%20580%20795.83V936.67C580%20949.555%20569.555%20960%20556.67%20960H252C112.824%20960%200%20847.176%200%20708V252C0%20112.824%20112.824%200%20252%200H708Z%22/%3E%3Crect%20x%3D%22382.5%22%20y%3D%22382.5%22%20width%3D%22195%22%20height%3D%22195%22%20rx%3D%2227.3%22/%3E%3C/g%3E%3Cpath%20fill%3D%22%23d4ff47%22%20d%3D%22M832%20960C692.824%20960%20580%20847.176%20580%20708V603.33C580%20590.445%20590.445%20580%20603.33%20580H749.17C762.055%20580%20772.5%20590.445%20772.5%20603.33V684.188C772.5%20730.199%20809.801%20767.5%20855.812%20767.5H936.67C949.555%20767.5%20960%20777.945%20960%20790.83V936.67C960%20949.555%20949.555%20960%20936.67%20960H832Z%22/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QReate" />
+    <meta property="og:url" content="https://bikin-qr.vercel.app/" />
+    <meta property="og:title" content="QReate" />
+    <meta
+      property="og:description"
+      content="Your link, your style, ready to scan. A free QR code maker. Style the modules and eyes, add colors, gradients and your logo, then download PNG or SVG. Runs in your browser."
+    />
+    <meta property="og:image" content="https://bikin-qr.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      @property --bg {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #3b3bf5;
       }
-    }
-  } else if (style === 'rounded' || style === 'fluid') {
-    const R = style === 'fluid' ? 0.5 : 0.35;
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      if (!has(r, c)) continue;
-      const up = has(r - 1, c), dn = has(r + 1, c), lf = has(r, c - 1), rt = has(r, c + 1);
-      const tl = !up && !lf ? R : 0, tr = !up && !rt ? R : 0;
-      const br = !dn && !rt ? R : 0, bl = !dn && !lf ? R : 0;
-      const x = o + c, y = o + r;
-      d += `M${f(x + tl)} ${y}H${f(x + 1 - tr)}${arc(tr, x + 1, y + tr)}` +
-           `V${f(y + 1 - br)}${arc(br, x + 1 - br, y + 1)}` +
-           `H${f(x + bl)}${arc(bl, x, y + 1 - bl)}` +
-           `V${f(y + tl)}${arc(tl, x + tl, y)}Z`;
-      if (style === 'fluid') {
-        for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
-          if (!has(r + dr, c + dc) && has(r + dr, c) && has(r, c + dc)) {
-            const vx = o + c + (dc > 0 ? 1 : 0), vy = o + r + (dr > 0 ? 1 : 0);
-            const sw = dr * dc > 0 ? 0 : 1;
-            d += `M${vx} ${vy}L${f(vx + dc * R)} ${vy}A${R} ${R} 0 0 ${sw} ${vx} ${f(vy + dr * R)}Z`;
-          }
+      @property --fg {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #fff;
+      }
+      @property --deep {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #11115a;
+      }
+      @property --pop {
+        syntax: "<color>";
+        inherits: true;
+        initial-value: #d4ff47;
+      }
+      :root {
+        --bg: #3b3bf5;
+        --fg: #fff;
+        --deep: #11115a;
+        --pop: #d4ff47;
+        --display: "Unbounded", system-ui, sans-serif;
+        --panel: min(660px, 52vw);
+        --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+        transition:
+          --bg 0.6s,
+          --fg 0.6s,
+          --deep 0.6s,
+          --pop 0.6s;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        font:
+          14px/1.5 "Onest",
+          system-ui,
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+      :focus-visible {
+        outline: 3px solid var(--pop);
+        outline-offset: 3px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+      }
+      #field {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .app {
+        position: relative;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: clip;
+        transition: padding 0.55s cubic-bezier(0.2, 1, 0.3, 1);
+      }
+      body.open .app {
+        padding-right: var(--panel);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 22px;
+      }
+      .brand {
+        margin: 0;
+        font: 900 17px var(--display);
+        letter-spacing: -0.03em;
+      }
+      .worlds {
+        display: flex;
+        gap: 10px;
+      }
+      .worlds button {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid var(--fg);
+        padding: 0;
+        cursor: pointer;
+        transition: transform 0.3s var(--spring);
+      }
+      .worlds button:hover {
+        transform: scale(1.2);
+      }
+      .worlds button[aria-pressed="true"] {
+        transform: scale(1.35) rotate(120deg);
+      }
+
+      .stage {
+        flex: 1;
+        min-height: 0;
+        container: stage/size;
+        perspective: 900px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+      .orbit {
+        --q: min(100cqw - 360px, 100cqh - 90px, 520px);
+        position: relative;
+        width: var(--q);
+        height: var(--q);
+        flex: none;
+      }
+      .float {
+        width: 100%;
+        height: 100%;
+        animation: float 6s ease-in-out infinite;
+        transform-style: preserve-3d;
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(-4px) rotate(-1.2deg);
+        }
+        50% {
+          transform: translateY(5px) rotate(1.2deg);
         }
       }
-    }
-  } else if (style === 'dot') {
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
-      if (has(r, c)) d += circ(o + c + 0.5, o + r + 0.5, rad);
-  } else if (style === 'hdots') {
-    for (let r = 0; r < n; r++) {
-      let c = 0;
-      while (c < n) {
-        if (has(r, c)) {
-          const s = c;
-          while (has(r, c)) c++;
-          const x0 = o + s + gap, x1 = o + c - gap, top = o + r + gap;
-          d += `M${f(x0 + rad)} ${f(top)}H${f(x1 - rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(x1 - rad)} ${f(top + ds)}` +
-               `H${f(x0 + rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(x0 + rad)} ${f(top)}Z`;
-        } else c++;
+      .tilt {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.2s ease-out;
+        transform-style: preserve-3d;
       }
-    }
-  } else if (style === 'vdots') {
-    for (let c = 0; c < n; c++) {
-      let r = 0;
-      while (r < n) {
-        if (has(r, c)) {
-          const s = r;
-          while (has(r, c)) r++;
-          const y0 = o + s + gap, y1 = o + r - gap, left = o + c + gap;
-          d += `M${f(left)} ${f(y0 + rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(left + ds)} ${f(y0 + rad)}` +
-               `V${f(y1 - rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(left)} ${f(y1 - rad)}Z`;
-        } else r++;
+      .qr-wrap {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 9%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4%;
+        cursor: pointer;
+        color: var(--deep);
+        text-align: center;
+        box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.45);
+        transition: background-color 0.3s;
       }
-    }
-  }
-  return d;
-}
+      .qr-wrap img {
+        display: none;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #fx {
+        position: absolute;
+        inset: 4%;
+        width: 92%;
+        height: 92%;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .flying #fx {
+        opacity: 1;
+      }
+      .flying img {
+        opacity: 0;
+      }
+      .pv-white {
+        background: #fff;
+      }
+      .pv-checker {
+        background: conic-gradient(
+            #e6e6ee 25%,
+            #fff 0 50%,
+            #e6e6ee 0 75%,
+            #fff 0
+          )
+          0 0/22px 22px;
+      }
+      .pv-dark {
+        background: #0c0c16;
+        color: #fff;
+      }
+      .error {
+        color: #a31638;
+      }
+      .tip {
+        position: fixed;
+        z-index: 9;
+        pointer-events: none;
+        background: var(--deep);
+        color: #fff;
+        border-radius: 99px;
+        padding: 6px 14px;
+        font: 700 12px var(--display);
+        transform: translate(14px, 14px);
+        white-space: nowrap;
+      }
 
-/* ---------- path "mata" ---------- */
-function eyePath(x, y, type) {
-  if (type === 'circle')
-    return circ(x + 3.5, y + 3.5, 3.5) + circ(x + 3.5, y + 3.5, 2.5) + circ(x + 3.5, y + 3.5, 1.5);
-  const r1 = type === 'rounded' ? 2.2 : 0, r2 = type === 'rounded' ? 1.2 : 0, r3 = type === 'rounded' ? 1 : 0;
-  return rr(x, y, 7, 7, r1) + rr(x + 1, y + 1, 5, 5, r2) + rr(x + 2, y + 2, 3, 3, r3);
-}
+      .sat {
+        position: absolute;
+        width: 112px;
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        font: 700 12.5px var(--display);
+      }
+      .sat i {
+        width: 86px;
+        height: 86px;
+        border-radius: 50%;
+        background: var(--deep);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-style: normal;
+        transition:
+          transform 0.4s var(--spring),
+          border-radius 0.4s var(--spring);
+      }
+      .sat svg {
+        width: 44px;
+        height: 44px;
+        fill: currentColor;
+      }
+      .sat img {
+        width: 52px;
+        height: 52px;
+        object-fit: contain;
+      }
+      .sat b {
+        font-size: 30px;
+        font-weight: 500;
+      }
+      .sat:hover i {
+        transform: scale(1.1) rotate(8deg);
+        border-radius: 32%;
+      }
+      .sat:active i {
+        transform: scale(0.9);
+      }
+      .sat[aria-expanded="true"] i {
+        background: var(--pop);
+        color: var(--deep);
+        border-radius: 32%;
+        transform: rotate(-6deg) scale(1.08);
+      }
+      #satColor i span {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+      }
+      .sat:nth-of-type(1) {
+        right: calc(100% + 40px);
+        top: 8%;
+      }
+      .sat:nth-of-type(2) {
+        right: calc(100% + 58px);
+        bottom: 8%;
+      }
+      .sat:nth-of-type(3) {
+        left: calc(100% + 40px);
+        top: 8%;
+      }
+      .sat:nth-of-type(4) {
+        left: calc(100% + 58px);
+        bottom: 8%;
+      }
 
-/* ---------- isi untuk tipe yang butuh clipPath (angular, diamond, gambar) ---------- */
-function clipContent(p, T, x0, S) {
-  const cx = x0 + S * p.cx / 100, cy = x0 + S * p.cy / 100;
+      .status {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 6px 14px;
+        padding: 0 14px;
+        min-height: 34px;
+        font-size: 12px;
+        text-align: center;
+      }
+      .badge {
+        border-radius: 99px;
+        padding: 7px 16px;
+        font: 700 12.5px var(--display);
+        background: var(--pop);
+        color: var(--deep);
+        white-space: nowrap;
+      }
+      .badge.ok::before {
+        content: "✓ ";
+      }
+      .badge.mid {
+        background: #ffd23f;
+        color: #2a1c00;
+      }
+      .badge.bad {
+        background: #d5113f;
+        color: #fff;
+      }
+      .badge:not(.ok, .mid, .bad) {
+        display: none;
+      }
 
-  if (p.type === 'conic') {
-    const N = 240, step = 360 / N, R = T * 2;
-    let s = '';
-    for (let i = 0; i < N; i++) {
-      const a0 = (p.angle + i * step) * Math.PI / 180;
-      const a1 = (p.angle + (i + 1) * step + 0.35) * Math.PI / 180;   // sedikit overlap, cegah garis tipis
-      const col = colorAt(p.stops, (i + 0.5) / N * 100);
-      s += `<path d="M${f(cx)} ${f(cy)}L${f(cx + R * Math.sin(a0))} ${f(cy - R * Math.cos(a0))}` +
-           `L${f(cx + R * Math.sin(a1))} ${f(cy - R * Math.cos(a1))}Z" fill="${col}"/>`;
-    }
-    return s;
-  }
+      .dock {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 8px 18px calc(22px + env(safe-area-inset-bottom));
+      }
+      .say {
+        flex: 1 1 280px;
+        max-width: 560px;
+        min-width: 0;
+        background: #fff;
+        color: var(--deep);
+        border-radius: 28px;
+        padding: 9px 22px 11px;
+        box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.5);
+        transition: transform 0.3s var(--spring);
+      }
+      .say:focus-within {
+        transform: translateY(-4px);
+        outline: 3px solid var(--pop);
+      }
+      .say label {
+        display: block;
+        font-size: 11.5px;
+        opacity: 0.65;
+      }
+      #inputText {
+        display: block;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        outline: 0;
+        resize: none;
+        padding: 0;
+        font:
+          600 17px/1.4 "Onest",
+          system-ui,
+          sans-serif;
+        overflow: auto;
+        scrollbar-width: none;
+      }
+      .dock > button {
+        height: 62px;
+        border: 0;
+        border-radius: 99px;
+        padding: 0 24px;
+        cursor: pointer;
+        font: 700 13.5px var(--display);
+        white-space: nowrap;
+        background: var(--deep);
+        color: #fff;
+        transition:
+          transform 0.3s var(--spring),
+          border-radius 0.3s;
+      }
+      .dock > button:hover:not(:disabled) {
+        transform: translateY(-5px) rotate(-3deg);
+      }
+      .dock > button:active:not(:disabled) {
+        transform: scale(0.92);
+      }
+      .dock #downloadPng {
+        background: var(--pop);
+        color: var(--deep);
+      }
+      #shuffle svg {
+        width: 24px;
+        height: 24px;
+        vertical-align: middle;
+        fill: currentColor;
+        transition: transform 0.6s var(--spring);
+      }
+      #shuffle:active svg {
+        transform: rotate(360deg);
+      }
+      #shuffle span {
+        margin-left: 8px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
 
-  if (p.type === 'diamond') {
-    const N = 120, rmax = S * p.dia / 100;
-    let s = `<rect width="${T}" height="${T}" fill="${colorAt(p.stops, 100)}"/>`;
-    for (let i = N; i >= 1; i--) {
-      const r = rmax * i / N;
-      s += `<path d="M${f(cx - r)} ${f(cy)}L${f(cx)} ${f(cy - r)}L${f(cx + r)} ${f(cy)}L${f(cx)} ${f(cy + r)}Z" ` +
-           `fill="${colorAt(p.stops, (i - 0.5) / N * 100)}"/>`;
-    }
-    return s;
-  }
+      .ink {
+        position: fixed;
+        z-index: 6;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: var(--panel);
+        background: var(--deep);
+        color: #fff;
+        clip-path: ellipse(0% 0% at 100% 50%);
+        transition: clip-path 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+      body.open .ink {
+        clip-path: ellipse(100% 140% at 100% 50%);
+        transition: clip-path 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+      .scroll {
+        height: 100%;
+        overflow: auto;
+        overflow-x: hidden;
+        padding: max(36px, 8vh) 34px 48px 17%;
+        scrollbar-width: none;
+      }
+      .modes {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0 0 30px;
+      }
+      .modes button {
+        position: relative;
+        z-index: 1;
+        border: 0;
+        background: none;
+        border-radius: 99px;
+        padding: 9px 14px;
+        cursor: pointer;
+        font: 700 12px var(--display);
+        transition: color 0.3s;
+      }
+      .modes button:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .modes [aria-current="true"] {
+        color: var(--deep);
+        background: none;
+      }
+      .blob {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 99px;
+        background: var(--pop);
+        transition:
+          transform 0.45s var(--spring),
+          width 0.45s var(--spring);
+      }
+      .modes .x {
+        margin-left: auto;
+        font:
+          500 20px/1 "Onest",
+          sans-serif;
+        padding: 7px 12px;
+      }
+      body.dropping .qr-wrap {
+        outline: 4px dashed var(--pop);
+        outline-offset: 10px;
+      }
+      .hist {
+        display: flex;
+        gap: 6px;
+        margin-right: auto;
+        margin-left: 14px;
+      }
+      .hist button {
+        border: 0;
+        border-radius: 99px;
+        background: var(--deep);
+        color: #fff;
+        padding: 7px 14px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12.5px;
+        transition: transform 0.3s var(--spring);
+      }
+      .hist button:hover:not(:disabled) {
+        transform: translateY(-2px);
+      }
+      .warn {
+        color: inherit;
+        font-weight: 600;
+      }
+      noscript {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        text-align: center;
+        background: var(--deep);
+        color: #fff;
+      }
+      .done {
+        display: block;
+        margin: 26px 0 0;
+        border: 0;
+        border-radius: 99px;
+        background: var(--pop);
+        color: var(--deep);
+        padding: 13px 28px;
+        font: 700 13px var(--display);
+        cursor: pointer;
+      }
+      .title {
+        font: 900 30px/1.15 var(--display);
+        letter-spacing: -0.03em;
+        margin: 0 0 22px;
+      }
+      .picks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px 8px;
+      }
+      .eyes {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .tile,
+      .eye {
+        border: 0;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+        font-size: 12px;
+        line-height: 1.35;
+        min-width: 0;
+      }
+      .tile svg,
+      .eye svg {
+        display: block;
+        width: 76px;
+        height: 76px;
+        max-width: 100%;
+        margin: 0 auto 6px;
+        padding: 17px;
+        fill: #fff;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        transition:
+          transform 0.35s var(--spring),
+          border-radius 0.35s,
+          background 0.2s;
+        overflow: visible;
+      }
+      .tile:hover svg,
+      .eye:hover svg {
+        transform: scale(1.1) rotate(8deg);
+      }
+      .tile.sel svg,
+      .eye.sel svg {
+        background: var(--pop);
+        fill: var(--deep);
+        border-radius: 50%;
+        transform: rotate(-6deg) scale(1.08);
+      }
+      h2 {
+        font: 700 15px var(--display);
+        margin: 22px 0 10px;
+        color: var(--pop);
+      }
+      h2:first-child {
+        margin-top: 0;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 0;
+        flex-wrap: wrap;
+      }
+      .row > label:first-child,
+      .row > .lbl {
+        width: 108px;
+        flex: none;
+        font-weight: 500;
+      }
+      .row > label.check.lbl {
+        width: auto;
+      }
+      .val {
+        min-width: 44px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.75;
+      }
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: 1;
+        min-width: 110px;
+        height: 30px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 8px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      input[type="range"]::-moz-range-track {
+        height: 8px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 26px;
+        height: 26px;
+        margin-top: -9px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--pop);
+        transition:
+          border-radius 0.2s,
+          transform 0.2s;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--pop);
+      }
+      input[type="range"]:active::-webkit-slider-thumb {
+        border-radius: 6px;
+        transform: rotate(45deg) scale(1.2);
+      }
+      select,
+      .pos-in {
+        height: 40px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        cursor: pointer;
+      }
+      option {
+        color: #111;
+      }
+      .row select {
+        flex: 1;
+        min-width: 0;
+      }
+      .pos-in {
+        width: 76px;
+      }
+      .radios {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .radios label,
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--pop);
+      }
+      .cf {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .cf input[type="color"] {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+      .cf input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      .cf input[type="color"]::-webkit-color-swatch {
+        border: 2px solid #fff;
+        border-radius: 50%;
+      }
+      .cf input[type="color"]::-moz-color-swatch {
+        border: 2px solid #fff;
+        border-radius: 50%;
+      }
+      .cf input[type="text"] {
+        width: 100px;
+        height: 38px;
+        border: 0;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .cf input[type="text"].bad {
+        outline: 2px solid #ff8aa0;
+      }
+      .chips,
+      .logo-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .chip,
+      .file-btn,
+      .btn-secondary,
+      .pv button {
+        border: 0;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        padding: 9px 16px;
+        cursor: pointer;
+        font-weight: 500;
+        display: inline-block;
+        transition:
+          transform 0.2s cubic-bezier(0.3, 1.7, 0.5, 1),
+          background 0.2s;
+      }
+      .chip:hover,
+      .file-btn:hover,
+      .btn-secondary:hover,
+      .pv button:hover {
+        transform: translateY(-3px);
+      }
+      .chip.sel,
+      .pv button.sel,
+      .file-btn {
+        background: var(--pop);
+        color: var(--deep);
+      }
+      input[type="file"]:focus-visible + .file-btn {
+        outline: 3px solid #fff;
+      }
+      .btn-small {
+        padding: 7px 14px;
+        font-size: 12.5px;
+      }
+      .btn-ghost {
+        display: none;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+      .thumb {
+        display: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .preset {
+        width: 38px;
+        height: 38px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        padding: 0;
+        cursor: pointer;
+        transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+      }
+      .preset:hover {
+        transform: scale(1.25) rotate(40deg);
+      }
+      .gbar-wrap {
+        position: relative;
+        margin: 0 12px;
+        padding-bottom: 34px;
+      }
+      .gbar {
+        height: 26px;
+        border-radius: 99px;
+        cursor: copy;
+        touch-action: none;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+      }
+      .gstops {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 28px;
+        height: 28px;
+      }
+      .gstop {
+        position: absolute;
+        top: 2px;
+        width: 24px;
+        height: 24px;
+        margin-left: -12px;
+        cursor: grab;
+        touch-action: none;
+      }
+      .gstop i {
+        display: block;
+        width: 22px;
+        height: 22px;
+        margin: 1px;
+        border: 3px solid #fff;
+        border-radius: 50%;
+      }
+      .gstop.sel i {
+        box-shadow: 0 0 0 3px var(--pop);
+      }
+      .gtip,
+      .note {
+        font-size: 12.5px;
+        opacity: 0.75;
+        max-width: 52ch;
+        margin: 8px 0;
+      }
+      #logoOpts {
+        display: none;
+        margin-top: 14px;
+      }
 
-  // gambar
-  const im = p.image;
-  let iw, ih;
-  if (im.fit === 'stretch') { iw = S * im.zoom; ih = S * im.zoom; }
-  else {
-    const k = (im.fit === 'cover' ? Math.max : Math.min)(S / im.w, S / im.h) * im.zoom;
-    iw = im.w * k; ih = im.h * k;
-  }
-  const ix = x0 + (S - iw) / 2 + S * im.ox / 100, iy = x0 + (S - ih) / 2 + S * im.oy / 100;
-  return `<rect width="${T}" height="${T}" fill="${p.base}"/>` +
-    `<image x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" preserveAspectRatio="none" ` +
-    `href="${im.src}" xlink:href="${im.src}"/>` +
-    (im.dark > 0 ? `<rect width="${T}" height="${T}" fill="#000" fill-opacity="${f(im.dark)}"/>` : '');
-}
+      .save {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .save button,
+      .save select {
+        height: 50px;
+        border: 0;
+        border-radius: 99px;
+        padding: 0 22px;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.14);
+        font-weight: 600;
+      }
+      .toast {
+        position: fixed;
+        z-index: 10;
+        left: 50%;
+        bottom: 108px;
+        transform: translateX(-50%);
+        background: #fff;
+        color: var(--deep);
+        border-radius: 99px;
+        padding: 8px 18px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .toast:empty {
+        display: none;
+      }
 
-/* ---------- rakit SVG ---------- */
-function composeSvg(o) {
-  const { n, g, style, ds, paint: p, uid } = o;
-  const T = n + MARGIN * 2;
-  const size = T * Math.max(1, Math.floor(EXPORT / T));
-  const x0 = MARGIN, S = n;
+      @container stage (max-width:760px) {
+        .orbit {
+          --q: min(100cqw - 56px, 100cqh - 170px, 460px);
+          margin-bottom: 112px;
+        }
+        .sat {
+          top: calc(100% + 18px) !important;
+          bottom: auto !important;
+          width: 25%;
+          right: auto !important;
+        }
+        .sat i {
+          width: 62px;
+          height: 62px;
+        }
+        .sat svg {
+          width: 32px;
+          height: 32px;
+        }
+        #satColor i span {
+          width: 42px;
+          height: 42px;
+        }
+        .sat img {
+          width: 38px;
+          height: 38px;
+        }
+        .sat:nth-of-type(1) {
+          left: 0 !important;
+        }
+        .sat:nth-of-type(2) {
+          left: 25% !important;
+        }
+        .sat:nth-of-type(3) {
+          left: 50% !important;
+        }
+        .sat:nth-of-type(4) {
+          left: 75% !important;
+        }
+      }
+      @media (max-width: 820px) {
+        header {
+          padding: 14px 16px;
+        }
+        .worlds {
+          gap: 8px;
+        }
+        .worlds button {
+          width: 22px;
+          height: 22px;
+        }
+        .dock {
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 6px 12px calc(14px + env(safe-area-inset-bottom));
+        }
+        .say {
+          flex: 1 0 100%;
+          border-radius: 22px;
+          padding: 7px 18px 9px;
+        }
+        .dock > button {
+          height: 48px;
+          font-size: 12px;
+          padding: 0 16px;
+        }
+        .dock #downloadPng {
+          flex: 1;
+        }
+        .toast {
+          bottom: 150px;
+        }
+        body.open .app {
+          padding-right: 0;
+          padding-bottom: 56dvh;
+        }
+        body.open .dock,
+        body.open .sat,
+        body.open .status {
+          display: none;
+        }
+        body.open .orbit {
+          --q: min(100cqw - 56px, 100cqh - 20px, 460px);
+          margin: 0;
+        }
+        .ink {
+          top: auto;
+          left: 0;
+          width: 100%;
+          height: 60dvh;
+          clip-path: ellipse(0% 0% at 50% 100%);
+        }
+        body.open .ink {
+          clip-path: ellipse(132% 100% at 50% 100%);
+        }
+        .scroll {
+          padding: 46px 16px 24px;
+        }
+        .modes {
+          flex-wrap: nowrap;
+          justify-content: space-between;
+          gap: 0;
+          margin-bottom: 20px;
+        }
+        .modes button {
+          padding: 8px 9px;
+          font-size: 10.5px;
+        }
+        .modes .x {
+          margin-left: 0;
+          font-size: 18px;
+          padding: 5px 8px;
+        }
+        .hist button {
+          padding: 6px 10px;
+          font-size: 11.5px;
+        }
+        .hist {
+          margin-left: 8px;
+          gap: 4px;
+        }
+        .title {
+          font-size: 20px;
+          text-align: center;
+          margin-bottom: 16px;
+        }
+        .done {
+          margin: 22px auto 0;
+        }
+        .tile svg,
+        .eye svg {
+          width: 64px;
+          height: 64px;
+          padding: 14px;
+          border-radius: 24px;
+        }
+      }
+      @media (max-width: 400px) {
+        #shuffle span {
+          display: none;
+        }
+      }
+      @media (max-width: 460px) {
+        header {
+          flex-wrap: wrap;
+        }
+        .hist {
+          order: 3;
+          width: 100%;
+          margin: 0;
+        }
+        .modes button {
+          padding: 8px 6px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .id {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+      }
+      .mark {
+        width: 40px;
+        height: 40px;
+        flex: none;
+      }
+      .mark .ring {
+        fill: var(--logo-ring, #fff);
+        transition: fill 0.6s;
+      }
+      .mark .tail {
+        fill: var(--logo-tail, #d4ff47);
+        transition: fill 0.6s;
+      }
+      .brand {
+        font-size: 21px;
+        line-height: 1.15;
+      }
+      .slogan {
+        margin: 1px 0 0;
+        font-size: 12.5px;
+        line-height: 1.35;
+      }
+      .looks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .lc {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 76px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        font-size: 11.5px;
+        line-height: 1.3;
+      }
+      .lc i {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        transition:
+          transform 0.3s var(--spring),
+          border-radius 0.3s;
+      }
+      .lc:hover i {
+        transform: scale(1.1) rotate(12deg);
+        border-radius: 34%;
+      }
+      .lc:active i {
+        transform: scale(0.92);
+      }
+      @media (max-width: 820px) {
+        .mark {
+          width: 34px;
+          height: 34px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+      }
+      @media (max-width: 640px) {
+        header {
+          flex-wrap: wrap;
+          row-gap: 10px;
+        }
+        .id {
+          flex: 1 0 100%;
+        }
+        .hist {
+          order: 0;
+          width: auto;
+          margin: 0 auto 0 0;
+        }
+        .slogan {
+          font-size: 12px;
+        }
+      }
+      @container stage (max-width:760px) {
+        .sat {
+          width: 74px;
+        }
+        .sat:nth-of-type(1) {
+          left: calc(50% - 148px) !important;
+        }
+        .sat:nth-of-type(2) {
+          left: calc(50% - 74px) !important;
+        }
+        .sat:nth-of-type(3) {
+          left: 50% !important;
+        }
+        .sat:nth-of-type(4) {
+          left: calc(50% + 74px) !important;
+        }
+      }
+      /* panel layout */
+      .scroll {
+        padding: 0 36px 48px 72px;
+        scrollbar-width: auto;
+      }
+      .modes {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--deep);
+        padding: 30px 0 14px;
+        margin: 0 0 14px;
+        box-shadow: 0 14px 16px -10px var(--deep);
+      }
+      .scroll section {
+        padding-right: 4px;
+      }
+      /* scrollbars */
+      ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+      }
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--pop);
+        border: 3px solid transparent;
+        background-clip: padding-box;
+        border-radius: 99px;
+        min-height: 48px;
+      }
+      ::-webkit-scrollbar-button {
+        display: none;
+      }
+      @supports not selector(::-webkit-scrollbar) {
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: var(--pop) transparent;
+        }
+      }
+      /* pill groups */
+      .seg {
+        display: flex;
+        flex: 1;
+        min-width: 200px;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .seg button {
+        flex: 1;
+        border: 0;
+        border-radius: 99px;
+        background: none;
+        padding: 8px 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12.5px;
+        white-space: nowrap;
+        transition:
+          background 0.25s,
+          color 0.25s,
+          transform 0.25s var(--spring);
+      }
+      .seg button:hover {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .seg button:active {
+        transform: scale(0.94);
+      }
+      .seg [aria-pressed="true"] {
+        background: var(--pop);
+        color: var(--deep);
+      }
+      /* switch and radio pills */
+      input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 42px;
+        height: 24px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.2)
+          radial-gradient(circle, #fff 8px, transparent 9px) left/24px 24px
+          no-repeat;
+        cursor: pointer;
+        transition:
+          background-position 0.25s,
+          background-color 0.25s;
+      }
+      input[type="checkbox"]:checked {
+        background-color: var(--pop);
+        background-position: right;
+        background-image: radial-gradient(
+          circle,
+          var(--deep) 8px,
+          transparent 9px
+        );
+      }
+      .radios {
+        gap: 4px;
+        padding: 4px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .radios label {
+        position: relative;
+        padding: 7px 14px;
+        border-radius: 99px;
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+      .radios input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .radios label:has(:checked) {
+        background: var(--pop);
+        color: var(--deep);
+      }
+      .radios label:has(:focus-visible) {
+        outline: 3px solid #fff;
+      }
+      .pos-in {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+      .pos-in::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+      }
+      /* fine-tune */
+      .fine {
+        margin: 14px 0;
+      }
+      .fine summary {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        list-style: none;
+        cursor: pointer;
+        border-radius: 99px;
+        padding: 9px 16px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 600;
+      }
+      .fine summary::-webkit-details-marker {
+        display: none;
+      }
+      .fine summary::after {
+        content: "+";
+        font-size: 18px;
+        line-height: 1;
+        transition: transform 0.3s var(--spring);
+      }
+      .fine[open] summary::after {
+        transform: rotate(45deg);
+      }
+      /* color picker */
+      .picker {
+        position: fixed;
+        z-index: 12;
+        width: 264px;
+        padding: 14px;
+        border-radius: 28px;
+        background: var(--deep);
+        color: #fff;
+        box-shadow:
+          0 24px 60px -12px rgba(0, 0, 0, 0.6),
+          0 0 0 2px var(--pop);
+        animation: pop 0.28s var(--spring);
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.86);
+        }
+      }
+      .sv {
+        position: relative;
+        height: 150px;
+        border-radius: 18px;
+        cursor: crosshair;
+        touch-action: none;
+        background:
+          linear-gradient(transparent, #000),
+          linear-gradient(90deg, #fff, hsl(var(--h) 100% 50%));
+      }
+      .sv i {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        margin: -10px 0 0 -10px;
+        border: 3px solid #fff;
+        border-radius: 50%;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+        pointer-events: none;
+      }
+      .picker input[type="range"] {
+        display: block;
+        width: 100%;
+        height: 30px;
+        margin: 10px 0;
+      }
+      .picker input[type="range"]::-webkit-slider-runnable-track {
+        height: 12px;
+        background: linear-gradient(
+          90deg,
+          #f00,
+          #ff0,
+          #0f0,
+          #0ff,
+          #00f,
+          #f0f,
+          #f00
+        );
+      }
+      .picker input[type="range"]::-moz-range-track {
+        height: 12px;
+        background: linear-gradient(
+          90deg,
+          #f00,
+          #ff0,
+          #0f0,
+          #0ff,
+          #00f,
+          #f0f,
+          #f00
+        );
+      }
+      .picker input[type="range"]::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+        margin-top: -4px;
+        background: #fff;
+        border: 3px solid var(--deep);
+      }
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .swatches button {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 2px solid rgba(255, 255, 255, 0.7);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      .pick-foot {
+        display: flex;
+        gap: 8px;
+      }
+      .pick-foot input {
+        flex: 1;
+        min-width: 0;
+        height: 38px;
+        border: 0;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.14);
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .pick-foot button {
+        border: 0;
+        border-radius: 99px;
+        background: var(--pop);
+        color: var(--deep);
+        padding: 0 18px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      @media (max-width: 820px) {
+        .scroll {
+          height: calc(100% - 34px);
+          margin-top: 34px;
+          padding: 0 18px 28px;
+          scrollbar-width: none;
+        }
+        .scroll::-webkit-scrollbar {
+          display: none;
+        }
+        .modes {
+          padding: 8px 0 12px;
+          margin-bottom: 8px;
+        }
+      }
+      .say {
+        position: relative;
+      }
+      .say #inputText::placeholder {
+        color: #9a98a8;
+        opacity: 1;
+        font-weight: 500;
+      }
+      .deftag {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 99px;
+        background: #ececf1;
+        color: #6b6979;
+        padding: 3px 11px;
+        font-size: 11.5px;
+        font-weight: 600;
+        pointer-events: none;
+      }
+      .say:has(.deftag:not([hidden])) #inputText {
+        padding-right: 70px;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript
+      >QReate needs JavaScript to draw your code. Please turn it on and
+      reload.</noscript
+    >
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="app">
+      <header>
+        <div class="id">
+          <svg class="mark" viewBox="0 0 960 960" aria-hidden="true">
+            <path
+              class="ring"
+              d="M708 0C847.176 0 960 112.824 960 252V556.67C960 569.555 949.555 580 936.67 580H795.83C782.945 580 772.5 569.555 772.5 556.67V269.4C772.5 224.168 735.832 187.5 690.6 187.5H269.4C224.168 187.5 187.5 224.168 187.5 269.4V690.6C187.5 735.832 224.168 772.5 269.4 772.5H556.67C569.555 772.5 580 782.945 580 795.83V936.67C580 949.555 569.555 960 556.67 960H252C112.824 960 0 847.176 0 708V252C0 112.824 112.824 0 252 0H708Z"
+            />
+            <rect
+              class="ring"
+              x="382.5"
+              y="382.5"
+              width="195"
+              height="195"
+              rx="27.3"
+            />
+            <path
+              class="tail"
+              d="M832 960C692.824 960 580 847.176 580 708V603.33C580 590.445 590.445 580 603.33 580H749.17C762.055 580 772.5 590.445 772.5 603.33V684.188C772.5 730.199 809.801 767.5 855.812 767.5H936.67C949.555 767.5 960 777.945 960 790.83V936.67C960 949.555 949.555 960 936.67 960H832Z"
+            />
+          </svg>
+          <div>
+            <h1 class="brand">QReate</h1>
+            <p class="slogan">Your link, your style, ready to scan.</p>
+          </div>
+        </div>
+        <div class="hist">
+          <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>
+            Undo</button
+          ><button type="button" id="redo" title="Redo (Ctrl+Shift+Z)" disabled>
+            Redo
+          </button>
+        </div>
+        <div
+          class="worlds"
+          id="worlds"
+          role="group"
+          aria-label="Color theme"
+        ></div>
+      </header>
 
-  const d = dataPath(g, n, style, ds, MARGIN);
-  const eyeD = eyePath(MARGIN, MARGIN, o.eye) + eyePath(MARGIN + n - 7, MARGIN, o.eye) + eyePath(MARGIN, MARGIN + n - 7, o.eye);
-  const eyeOwn = !!o.eyeColor;
-  const op = o.opacity;
+      <main class="stage" id="stage">
+        <div class="orbit">
+          <div class="float">
+            <div class="tilt" id="tilt">
+              <div class="qr-wrap pv-white" id="qrWrap">
+                <span class="placeholder" id="placeholder"
+                  >Your QR code appears here</span
+                >
+                <img id="qrImg" alt="QR Code" />
+                <canvas id="fx" aria-hidden="true"></canvas>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="sat"
+            id="satShape"
+            data-pane="paneShape"
+            aria-expanded="false"
+          >
+            <i></i>Shape
+          </button>
+          <button
+            type="button"
+            class="sat"
+            id="satEye"
+            data-pane="paneEye"
+            aria-expanded="false"
+          >
+            <i></i>Eyes
+          </button>
+          <button
+            type="button"
+            class="sat"
+            id="satColor"
+            data-pane="paneColor"
+            aria-expanded="false"
+          >
+            <i><span></span></i>Color
+          </button>
+          <button
+            type="button"
+            class="sat"
+            id="satLogo"
+            data-pane="paneLogo"
+            aria-expanded="false"
+          >
+            <i></i>Logo
+          </button>
+        </div>
+        <div class="status">
+          <span class="badge" id="badge"
+            ><span id="verdict" role="status"></span
+          ></span>
+          <span id="conLine"></span><span id="covLine"></span>
+        </div>
+      </main>
 
-  const native = p.type === 'solid' || p.type === 'linear' || p.type === 'radial' || (p.type === 'image' && !p.image);
-  let defs = '', body = '';
+      <div class="dock">
+        <div class="say">
+          <label for="inputText">Link or text</label
+          ><span class="deftag" id="defTag">Default</span>
+          <textarea
+            id="inputText"
+            rows="1"
+            spellcheck="false"
+            placeholder="bikin-qr.vercel.app"
+            aria-describedby="defTag"
+          ></textarea>
+        </div>
+        <button type="button" id="shuffle" title="Shuffle the look">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zm2 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm4 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm4 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"
+            /></svg
+          ><span>Shuffle</span>
+        </button>
+        <button type="button" id="downloadPng" disabled>Download PNG</button>
+        <button type="button" data-pane="paneSave" aria-expanded="false">
+          Export
+        </button>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div
+      class="picker"
+      id="picker"
+      role="dialog"
+      aria-label="Pick a color"
+      hidden
+    >
+      <div
+        class="sv"
+        id="sv"
+        tabindex="0"
+        role="slider"
+        aria-label="Saturation and brightness, use arrow keys"
+      >
+        <i id="svDot"></i>
+      </div>
+      <input type="range" id="hue" min="0" max="359" aria-label="Hue" />
+      <div class="swatches" id="swatches"></div>
+      <div class="pick-foot">
+        <input
+          type="text"
+          id="pickHex"
+          maxlength="7"
+          spellcheck="false"
+          aria-label="HEX code"
+        /><button type="button" id="pickDone">Done</button>
+      </div>
+    </div>
+    <aside class="ink" id="drawer" aria-label="Settings">
+      <div class="scroll" id="scroll" hidden>
+        <div>
+          <nav class="modes" id="modes" aria-label="Panel sections">
+            <span class="blob" id="blob" aria-hidden="true"></span>
+            <button type="button" data-go="paneShape">Shape</button
+            ><button type="button" data-go="paneEye">Eyes</button
+            ><button type="button" data-go="paneColor">Color</button
+            ><button type="button" data-go="paneLogo">Logo</button
+            ><button type="button" data-go="paneSave">Export</button>
+            <button
+              type="button"
+              class="x"
+              id="closeX"
+              aria-label="Close panel"
+            >
+              ×
+            </button>
+          </nav>
+          <section id="paneShape">
+            <p class="title">Module shape</p>
+            <div class="picks" id="tiles"></div>
+            <div
+              class="row"
+              id="dotRow"
+              style="display: none; margin-top: 24px"
+            >
+              <label for="dotSize">Dot size</label>
+              <input
+                type="range"
+                id="dotSize"
+                class="rerender"
+                min="55"
+                max="100"
+                value="85"
+                data-unit="%"
+              /><span class="val"></span>
+            </div>
+          </section>
+          <section id="paneEye">
+            <p class="title">Eye shape</p>
+            <div class="picks eyes" id="eyes"></div>
+            <select id="eyeSel" class="rerender" hidden>
+              <option value="auto">Match style</option>
+              <option value="square">Square</option>
+              <option value="rounded">Rounded</option>
+              <option value="circle">Circle</option>
+            </select>
+            <div class="row" style="margin-top: 24px">
+              <label class="check lbl"
+                ><input type="checkbox" id="eyeSep" class="rerender" /> Custom
+                eye color</label
+              ><span id="eyeField" style="display: none"></span>
+            </div>
+          </section>
+          <section id="paneColor">
+            <p class="title">Color</p>
+            <div class="logo-colors" data-link="1"></div>
+            <h2>Fill style</h2>
+            <div class="chips" id="fillChips">
+              <button type="button" class="chip sel" data-type="solid">
+                Solid
+              </button>
+              <button type="button" class="chip" data-type="linear">
+                Linear
+              </button>
+              <button type="button" class="chip" data-type="radial">
+                Radial
+              </button>
+              <button type="button" class="chip" data-type="conic">
+                Angular
+              </button>
+              <button type="button" class="chip" data-type="diamond">
+                Diamond
+              </button>
+              <button type="button" class="chip" data-type="image">
+                Image
+              </button>
+            </div>
 
-  if (o.bg) body += `<rect width="${T}" height="${T}" fill="${o.bg}"/>`;
+            <div class="panel" id="panelSolid">
+              <div class="row">
+                <span class="lbl">Color</span><span id="solidField"></span>
+              </div>
+            </div>
 
-  if (native) {
-    let fill;
-    const stopsXml = () => p.stops.slice().sort((a, b) => a.pos - b.pos)
-      .map(s => `<stop offset="${f(s.pos / 100)}" stop-color="${s.color}"/>`).join('');
-    if (p.type === 'linear') {
-      const th = p.angle * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th);
-      const L = S * (Math.abs(dx) + Math.abs(dy)) / 2, cx = x0 + S / 2, cy = x0 + S / 2;
-      defs += `<linearGradient id="g${uid}" gradientUnits="userSpaceOnUse" x1="${f(cx - dx * L)}" y1="${f(cy - dy * L)}" ` +
+            <div class="panel" id="panelGrad">
+              <div class="presets" id="presets"></div>
+              <div class="gbar-wrap">
+                <div class="gbar" id="gbar"></div>
+                <div class="gstops" id="gstops"></div>
+              </div>
+              <p class="gtip">
+                Click the bar to add a color stop. Drag a stop to move it.
+              </p>
+              <div class="row">
+                <span class="lbl">Selected stop</span>
+                <span id="stopField"></span>
+              </div>
+              <div class="row">
+                <label for="stopPos">Position (%)</label>
+                <input
+                  type="number"
+                  class="pos-in"
+                  id="stopPos"
+                  min="0"
+                  max="100"
+                  step="1"
+                />
+                <button
+                  type="button"
+                  class="btn-secondary btn-small"
+                  id="stopDel"
+                >
+                  Remove
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary btn-small"
+                  id="stopRev"
+                >
+                  Reverse
+                </button>
+              </div>
+              <details class="fine">
+                <summary>Fine-tune gradient</summary>
+                <div class="row" data-for="linear conic">
+                  <label for="gAngle" id="angleLbl">Angle</label>
+                  <input
+                    type="range"
+                    id="gAngle"
+                    class="rerender"
+                    min="0"
+                    max="360"
+                    value="45"
+                    data-unit="°"
+                  /><span class="val"></span>
+                </div>
+                <div class="row" data-for="radial conic diamond">
+                  <label for="gCx">Center X</label>
+                  <input
+                    type="range"
+                    id="gCx"
+                    class="rerender"
+                    min="-50"
+                    max="150"
+                    value="50"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+                <div class="row" data-for="radial conic diamond">
+                  <label for="gCy">Center Y</label>
+                  <input
+                    type="range"
+                    id="gCy"
+                    class="rerender"
+                    min="-50"
+                    max="150"
+                    value="50"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+                <div class="row" data-for="radial">
+                  <label for="gRad">Radius</label>
+                  <input
+                    type="range"
+                    id="gRad"
+                    class="rerender"
+                    min="10"
+                    max="200"
+                    value="70"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+                <div class="row" data-for="diamond">
+                  <label for="gDia">Size</label>
+                  <input
+                    type="range"
+                    id="gDia"
+                    class="rerender"
+                    min="10"
+                    max="200"
+                    value="100"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+              </details>
+            </div>
+
+            <div class="panel" id="panelImage">
+              <div class="logo-row">
+                <input type="file" id="fillFile" accept="image/*" class="sr" />
+                <label class="file-btn" for="fillFile">Choose fill image</label>
+                <img class="thumb" id="fillThumb" alt="" />
+                <button class="btn-ghost" id="fillRemove" type="button">
+                  Remove
+                </button>
+              </div>
+              <div class="row">
+                <label for="iFit">Fit</label>
+                <select id="iFit" class="rerender">
+                  <option value="cover">Cover</option>
+                  <option value="contain">Contain</option>
+                  <option value="stretch">Stretch</option>
+                </select>
+              </div>
+              <details class="fine">
+                <summary>Zoom and position</summary>
+                <div class="row">
+                  <label for="iZoom">Zoom</label
+                  ><input
+                    type="range"
+                    id="iZoom"
+                    class="rerender"
+                    min="50"
+                    max="300"
+                    value="100"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+                <div class="row">
+                  <label for="iOx">Offset X</label
+                  ><input
+                    type="range"
+                    id="iOx"
+                    class="rerender"
+                    min="-100"
+                    max="100"
+                    value="0"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+                <div class="row">
+                  <label for="iOy">Offset Y</label
+                  ><input
+                    type="range"
+                    id="iOy"
+                    class="rerender"
+                    min="-100"
+                    max="100"
+                    value="0"
+                    data-unit="%"
+                  /><span class="val"></span>
+                </div>
+              </details>
+              <div class="row">
+                <label for="iDark">Darken</label
+                ><input
+                  type="range"
+                  id="iDark"
+                  class="rerender"
+                  min="0"
+                  max="80"
+                  value="0"
+                  data-unit="%"
+                /><span class="val"></span>
+              </div>
+              <div class="row">
+                <span class="lbl">Base color</span><span id="baseField"></span>
+              </div>
+              <p class="note">
+                The image shows only inside the QR modules. If it is too light,
+                raise "Darken" so the code still scans. The base color fills
+                anything the image does not cover.
+              </p>
+            </div>
+
+            <div class="row">
+              <label for="fillOp">Opacity</label
+              ><input
+                type="range"
+                id="fillOp"
+                class="rerender"
+                min="10"
+                max="100"
+                value="100"
+                data-unit="%"
+              /><span class="val"></span>
+            </div>
+
+            <h2>Background</h2>
+            <div class="row">
+              <label for="bgSel">Type</label>
+              <select id="bgSel" class="rerender">
+                <option value="none">Transparent</option>
+                <option value="color">Solid color</option>
+              </select>
+              <span id="bgField" style="display: none"></span>
+            </div>
+
+            <h2>Preview on</h2>
+            <div class="chips pv" id="pvTools">
+              <button type="button" data-bg="pv-white" class="sel">White</button
+              ><button type="button" data-bg="pv-checker">Transparent</button
+              ><button type="button" data-bg="pv-dark">Dark</button>
+            </div>
+          </section>
+          <section id="paneLogo">
+            <p class="title">Center logo</p>
+            <div class="logo-row">
+              <input type="file" id="logoFile" accept="image/*" class="sr" />
+              <label class="file-btn" for="logoFile">Choose logo</label>
+              <button class="btn-ghost" id="removeLogo" type="button">
+                Remove logo
+              </button>
+            </div>
+            <p class="note">
+              You can also drop or paste an image. PNG or SVG without a
+              background works best, because the cleared area follows its shape.
+              JPG gets a box.
+            </p>
+            <div id="logoOpts">
+              <div class="row">
+                <span class="lbl">Cleared area</span>
+                <div class="radios">
+                  <label
+                    ><input
+                      type="radio"
+                      name="maskMode"
+                      value="shape"
+                      class="rerender"
+                      checked
+                    />
+                    Follow shape</label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      name="maskMode"
+                      value="box"
+                      class="rerender"
+                    />
+                    Box</label
+                  >
+                </div>
+              </div>
+              <div class="row">
+                <label for="logoSize">Logo size</label
+                ><input
+                  type="range"
+                  id="logoSize"
+                  class="rerender"
+                  min="10"
+                  max="50"
+                  value="20"
+                  data-unit="%"
+                /><span class="val"></span>
+              </div>
+              <div class="row">
+                <label for="padSize">Padding</label
+                ><input
+                  type="range"
+                  id="padSize"
+                  class="rerender"
+                  min="0"
+                  max="20"
+                  value="7"
+                  data-div="10"
+                /><span class="val"></span>
+              </div>
+            </div>
+            <div class="logo-colors"></div>
+          </section>
+          <section id="paneSave">
+            <p class="title">Export</p>
+            <div class="row">
+              <label for="pngSize">PNG size</label
+              ><select id="pngSize">
+                <option value="512">512 px</option>
+                <option value="1024" selected>1024 px</option>
+                <option value="2048">2048 px</option>
+                <option value="4096">4096 px</option>
+              </select>
+            </div>
+            <div class="save">
+              <button type="button" id="downloadSvg" disabled>
+                Download SVG</button
+              ><button type="button" id="copyBtn" disabled>Copy image</button>
+            </div>
+            <p class="note">
+              The Download PNG button uses this size. Files stay transparent
+              unless you pick a background under Color.
+            </p>
+            <p class="note">
+              Your design is saved in this browser only. Nothing you type is
+              uploaded.
+            </p>
+            <div class="save">
+              <button type="button" id="reset">Reset design</button>
+            </div>
+          </section>
+          <button type="button" class="done" id="closeDrawer">Done</button>
+        </div>
+      </div>
+    </aside>
+
+    <script>
+      const MARGIN = 3;
+      const EXPORT = 1024;
+
+      const f = (v) => +v.toFixed(3);
+      const arc = (r, ex, ey) =>
+        r > 0 ? `A${f(r)} ${f(r)} 0 0 1 ${f(ex)} ${f(ey)}` : "";
+      const circ = (cx, cy, r) =>
+        `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+      function rr(x, y, w, h, r) {
+        if (!r) return `M${f(x)} ${f(y)}h${w}v${h}h${-w}Z`;
+        return (
+          `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w)} ${f(y + r)}` +
+          `V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}` +
+          `H${f(x + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}` +
+          `V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`
+        );
+      }
+
+      const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+      function normHex(s) {
+        const m = HEX_RE.exec(String(s).trim());
+        if (!m) return null;
+        let h = m[1].toLowerCase();
+        if (h.length === 8) h = h.slice(0, 6);
+        if (h.length === 3)
+          h = h
+            .split("")
+            .map((c) => c + c)
+            .join("");
+        return "#" + h;
+      }
+      const hex2rgb = (h) =>
+        [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const rgb2hex = (a) =>
+        "#" +
+        a
+          .map((v) =>
+            Math.max(0, Math.min(255, Math.round(v)))
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("");
+      function colorAt(stops, pos) {
+        const s = stops.slice().sort((a, b) => a.pos - b.pos);
+        if (pos <= s[0].pos) return s[0].color;
+        if (pos >= s[s.length - 1].pos) return s[s.length - 1].color;
+        for (let i = 0; i < s.length - 1; i++) {
+          const a = s[i],
+            b = s[i + 1];
+          if (pos >= a.pos && pos <= b.pos) {
+            const t = b.pos === a.pos ? 0 : (pos - a.pos) / (b.pos - a.pos);
+            const A = hex2rgb(a.color),
+              B = hex2rgb(b.color);
+            return rgb2hex(A.map((v, k) => v + (B[k] - v) * t));
+          }
+        }
+        return s[s.length - 1].color;
+      }
+
+      function dataPath(g, n, style, ds, o) {
+        const has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && g[r][c];
+        const rad = ds / 2,
+          gap = (1 - ds) / 2;
+        let d = "";
+
+        if (style === "square") {
+          for (let r = 0; r < n; r++) {
+            let c = 0;
+            while (c < n) {
+              if (has(r, c)) {
+                const s = c;
+                while (has(r, c)) c++;
+                d += `M${o + s} ${o + r}h${c - s}v1h${s - c}z`;
+              } else c++;
+            }
+          }
+        } else if (style === "rounded" || style === "fluid") {
+          const R = style === "fluid" ? 0.5 : 0.35;
+          for (let r = 0; r < n; r++)
+            for (let c = 0; c < n; c++) {
+              if (!has(r, c)) continue;
+              const up = has(r - 1, c),
+                dn = has(r + 1, c),
+                lf = has(r, c - 1),
+                rt = has(r, c + 1);
+              const tl = !up && !lf ? R : 0,
+                tr = !up && !rt ? R : 0;
+              const br = !dn && !rt ? R : 0,
+                bl = !dn && !lf ? R : 0;
+              const x = o + c,
+                y = o + r;
+              d +=
+                `M${f(x + tl)} ${y}H${f(x + 1 - tr)}${arc(tr, x + 1, y + tr)}` +
+                `V${f(y + 1 - br)}${arc(br, x + 1 - br, y + 1)}` +
+                `H${f(x + bl)}${arc(bl, x, y + 1 - bl)}` +
+                `V${f(y + tl)}${arc(tl, x + tl, y)}Z`;
+              if (style === "fluid") {
+                for (const [dr, dc] of [
+                  [-1, -1],
+                  [-1, 1],
+                  [1, -1],
+                  [1, 1],
+                ]) {
+                  if (
+                    !has(r + dr, c + dc) &&
+                    has(r + dr, c) &&
+                    has(r, c + dc)
+                  ) {
+                    const vx = o + c + (dc > 0 ? 1 : 0),
+                      vy = o + r + (dr > 0 ? 1 : 0);
+                    const sw = dr * dc > 0 ? 0 : 1;
+                    d += `M${vx} ${vy}L${f(vx + dc * R)} ${vy}A${R} ${R} 0 0 ${sw} ${vx} ${f(vy + dr * R)}Z`;
+                  }
+                }
+              }
+            }
+        } else if (style === "dot") {
+          for (let r = 0; r < n; r++)
+            for (let c = 0; c < n; c++)
+              if (has(r, c)) d += circ(o + c + 0.5, o + r + 0.5, rad);
+        } else if (style === "hdots") {
+          for (let r = 0; r < n; r++) {
+            let c = 0;
+            while (c < n) {
+              if (has(r, c)) {
+                const s = c;
+                while (has(r, c)) c++;
+                const x0 = o + s + gap,
+                  x1 = o + c - gap,
+                  top = o + r + gap;
+                d +=
+                  `M${f(x0 + rad)} ${f(top)}H${f(x1 - rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(x1 - rad)} ${f(top + ds)}` +
+                  `H${f(x0 + rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(x0 + rad)} ${f(top)}Z`;
+              } else c++;
+            }
+          }
+        } else if (style === "vdots") {
+          for (let c = 0; c < n; c++) {
+            let r = 0;
+            while (r < n) {
+              if (has(r, c)) {
+                const s = r;
+                while (has(r, c)) r++;
+                const y0 = o + s + gap,
+                  y1 = o + r - gap,
+                  left = o + c + gap;
+                d +=
+                  `M${f(left)} ${f(y0 + rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(left + ds)} ${f(y0 + rad)}` +
+                  `V${f(y1 - rad)}A${f(rad)} ${f(rad)} 0 0 1 ${f(left)} ${f(y1 - rad)}Z`;
+              } else r++;
+            }
+          }
+        }
+        return d;
+      }
+
+      function eyePath(x, y, type) {
+        if (type === "circle")
+          return (
+            circ(x + 3.5, y + 3.5, 3.5) +
+            circ(x + 3.5, y + 3.5, 2.5) +
+            circ(x + 3.5, y + 3.5, 1.5)
+          );
+        const r1 = type === "rounded" ? 2.2 : 0,
+          r2 = type === "rounded" ? 1.2 : 0,
+          r3 = type === "rounded" ? 1 : 0;
+        return (
+          rr(x, y, 7, 7, r1) +
+          rr(x + 1, y + 1, 5, 5, r2) +
+          rr(x + 2, y + 2, 3, 3, r3)
+        );
+      }
+
+      function clipContent(p, T, x0, S) {
+        const cx = x0 + (S * p.cx) / 100,
+          cy = x0 + (S * p.cy) / 100;
+
+        if (p.type === "conic") {
+          const N = 240,
+            step = 360 / N,
+            R = T * 2;
+          let s = "";
+          for (let i = 0; i < N; i++) {
+            const a0 = ((p.angle + i * step) * Math.PI) / 180;
+            const a1 = ((p.angle + (i + 1) * step + 0.35) * Math.PI) / 180;
+            const col = colorAt(p.stops, ((i + 0.5) / N) * 100);
+            s +=
+              `<path d="M${f(cx)} ${f(cy)}L${f(cx + R * Math.sin(a0))} ${f(cy - R * Math.cos(a0))}` +
+              `L${f(cx + R * Math.sin(a1))} ${f(cy - R * Math.cos(a1))}Z" fill="${col}"/>`;
+          }
+          return s;
+        }
+
+        if (p.type === "diamond") {
+          const N = 120,
+            rmax = (S * p.dia) / 100;
+          let s = `<rect width="${T}" height="${T}" fill="${colorAt(p.stops, 100)}"/>`;
+          for (let i = N; i >= 1; i--) {
+            const r = (rmax * i) / N;
+            s +=
+              `<path d="M${f(cx - r)} ${f(cy)}L${f(cx)} ${f(cy - r)}L${f(cx + r)} ${f(cy)}L${f(cx)} ${f(cy + r)}Z" ` +
+              `fill="${colorAt(p.stops, ((i - 0.5) / N) * 100)}"/>`;
+          }
+          return s;
+        }
+
+        // gambar
+        const im = p.image;
+        let iw, ih;
+        if (im.fit === "stretch") {
+          iw = S * im.zoom;
+          ih = S * im.zoom;
+        } else {
+          const k =
+            (im.fit === "cover" ? Math.max : Math.min)(S / im.w, S / im.h) *
+            im.zoom;
+          iw = im.w * k;
+          ih = im.h * k;
+        }
+        const ix = x0 + (S - iw) / 2 + (S * im.ox) / 100,
+          iy = x0 + (S - ih) / 2 + (S * im.oy) / 100;
+        return (
+          `<rect width="${T}" height="${T}" fill="${p.base}"/>` +
+          `<image x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" preserveAspectRatio="none" ` +
+          `href="${im.src}" xlink:href="${im.src}"/>` +
+          (im.dark > 0
+            ? `<rect width="${T}" height="${T}" fill="#000" fill-opacity="${f(im.dark)}"/>`
+            : "")
+        );
+      }
+
+      function composeSvg(o) {
+        const { n, g, style, ds, paint: p, uid } = o;
+        const T = n + MARGIN * 2;
+        const size = T * Math.max(1, Math.floor(EXPORT / T));
+        const x0 = MARGIN,
+          S = n;
+
+        const d = dataPath(g, n, style, ds, MARGIN);
+        const eyeD =
+          eyePath(MARGIN, MARGIN, o.eye) +
+          eyePath(MARGIN + n - 7, MARGIN, o.eye) +
+          eyePath(MARGIN, MARGIN + n - 7, o.eye);
+        const eyeOwn = !!o.eyeColor;
+        const op = o.opacity;
+
+        const native =
+          p.type === "solid" ||
+          p.type === "linear" ||
+          p.type === "radial" ||
+          (p.type === "image" && !p.image);
+        let defs = "",
+          body = "";
+
+        if (o.bg) body += `<rect width="${T}" height="${T}" fill="${o.bg}"/>`;
+
+        if (native) {
+          let fill;
+          const stopsXml = () =>
+            p.stops
+              .slice()
+              .sort((a, b) => a.pos - b.pos)
+              .map(
+                (s) =>
+                  `<stop offset="${f(s.pos / 100)}" stop-color="${s.color}"/>`,
+              )
+              .join("");
+          if (p.type === "linear") {
+            const th = (p.angle * Math.PI) / 180,
+              dx = Math.sin(th),
+              dy = -Math.cos(th);
+            const L = (S * (Math.abs(dx) + Math.abs(dy))) / 2,
+              cx = x0 + S / 2,
+              cy = x0 + S / 2;
+            defs +=
+              `<linearGradient id="g${uid}" gradientUnits="userSpaceOnUse" x1="${f(cx - dx * L)}" y1="${f(cy - dy * L)}" ` +
               `x2="${f(cx + dx * L)}" y2="${f(cy + dy * L)}">${stopsXml()}</linearGradient>`;
-      fill = `url(#g${uid})`;
-    } else if (p.type === 'radial') {
-      defs += `<radialGradient id="g${uid}" gradientUnits="userSpaceOnUse" cx="${f(x0 + S * p.cx / 100)}" ` +
-              `cy="${f(x0 + S * p.cy / 100)}" r="${f(S * p.radius / 100)}">${stopsXml()}</radialGradient>`;
-      fill = `url(#g${uid})`;
-    } else {
-      fill = p.type === 'solid' ? p.solid : p.base;
-    }
-    const fo = op < 1 ? ` fill-opacity="${f(op)}"` : '';
-    body += `<path d="${d}" fill="${fill}"${fo}/>`;
-    body += `<path d="${eyeD}" fill="${eyeOwn ? o.eyeColor : fill}"${eyeOwn ? '' : fo} fill-rule="evenodd"/>`;
-  } else {
-    defs += `<clipPath id="c${uid}"><path d="${d}"/>` +
-            (eyeOwn ? '' : `<path d="${eyeD}" clip-rule="evenodd"/>`) + `</clipPath>`;
-    body += `<g clip-path="url(#c${uid})"${op < 1 ? ` opacity="${f(op)}"` : ''}>${clipContent(p, T, x0, S)}</g>`;
-    if (eyeOwn) body += `<path d="${eyeD}" fill="${o.eyeColor}" fill-rule="evenodd"/>`;
-  }
+            fill = `url(#g${uid})`;
+          } else if (p.type === "radial") {
+            defs +=
+              `<radialGradient id="g${uid}" gradientUnits="userSpaceOnUse" cx="${f(x0 + (S * p.cx) / 100)}" ` +
+              `cy="${f(x0 + (S * p.cy) / 100)}" r="${f((S * p.radius) / 100)}">${stopsXml()}</radialGradient>`;
+            fill = `url(#g${uid})`;
+          } else {
+            fill = p.type === "solid" ? p.solid : p.base;
+          }
+          const fo = op < 1 ? ` fill-opacity="${f(op)}"` : "";
+          body += `<path d="${d}" fill="${fill}"${fo}/>`;
+          body += `<path d="${eyeD}" fill="${eyeOwn ? o.eyeColor : fill}"${eyeOwn ? "" : fo} fill-rule="evenodd"/>`;
+        } else {
+          defs +=
+            `<clipPath id="c${uid}"><path d="${d}"/>` +
+            (eyeOwn ? "" : `<path d="${eyeD}" clip-rule="evenodd"/>`) +
+            `</clipPath>`;
+          body += `<g clip-path="url(#c${uid})"${op < 1 ? ` opacity="${f(op)}"` : ""}>${clipContent(p, T, x0, S)}</g>`;
+          if (eyeOwn)
+            body += `<path d="${eyeD}" fill="${o.eyeColor}" fill-rule="evenodd"/>`;
+        }
 
-  body += o.logoTag || '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
-    `viewBox="0 0 ${T} ${T}" width="${size}" height="${size}">` +
-    (defs ? `<defs>${defs}</defs>` : '') + body + `</svg>`;
-  return { svg, size };
-}
-/* ===PURE-END=== */
-
-
-/* ================= UI ================= */
-const $ = id => document.getElementById(id);
-const PPM = 10;                       // piksel per modul untuk mask logo
-const UID = Math.random().toString(36).slice(2, 7);
-
-const input = $('inputText'), qrWrap = $('qrWrap'), qrImg = $('qrImg'), placeholder = $('placeholder');
-const downloadPng = $('downloadPng'), downloadSvg = $('downloadSvg'), copyBtn = $('copyBtn'), toast = $('toast');
-
-const STYLES = [
-  { id: 'square',  label: 'Kotak' },
-  { id: 'rounded', label: 'Kotak bulat' },
-  { id: 'dot',     label: 'Titik' },
-  { id: 'hdots',   label: 'Titik nyambung ↔' },
-  { id: 'vdots',   label: 'Titik nyambung ↕' },
-  { id: 'fluid',   label: 'Cair' }
-];
-const PRESETS = [
-  { n: 'Ungu',    s: [[0, '#667eea'], [100, '#764ba2']] },
-  { n: 'Laut',    s: [[0, '#0f2027'], [50, '#203a43'], [100, '#2c5364']] },
-  { n: 'Api',     s: [[0, '#8e0e00'], [55, '#e52d27'], [100, '#f09819']] },
-  { n: 'Hutan',   s: [[0, '#134e5e'], [100, '#2e8b57']] },
-  { n: 'Neon',    s: [[0, '#00a8ff'], [100, '#0033cc']] },
-  { n: 'Permen',  s: [[0, '#ee0979'], [100, '#ff6a00']] },
-  { n: 'Mono',    s: [[0, '#000000'], [100, '#666666']] },
-  { n: 'Pelangi', s: [[0, '#e11d48'], [25, '#f59e0b'], [50, '#16a34a'], [75, '#2563eb'], [100, '#9333ea']] }
-];
-
-const state = {
-  style: 'square',
-  type: 'solid',
-  stops: [{ pos: 0, color: '#667eea' }, { pos: 100, color: '#764ba2' }],
-  sel: 0,
-  logo: null,       // { img, src, w, h }
-  fill: null        // { img, src, w, h, samples }
-};
-let current = null, token = 0, pending = false;
-
-/* ---------- field warna (picker + HEX) ---------- */
-function colorField(host, initial, onChange) {
-  host.classList.add('cf');
-  host.innerHTML = '<input type="color" aria-label="Pilih warna">' +
-    '<input type="text" maxlength="9" spellcheck="false" placeholder="#RRGGBB" aria-label="Kode HEX">';
-  const pick = host.children[0], txt = host.children[1];
-  let val = initial;
-  const apply = (hex, fire) => {
-    val = hex; pick.value = hex; txt.value = hex.toUpperCase(); txt.classList.remove('bad');
-    if (fire) onChange(hex);
-  };
-  pick.addEventListener('input', () => apply(pick.value, true));
-  txt.addEventListener('input', () => {
-    const h = normHex(txt.value);
-    if (h) { val = h; pick.value = h; txt.classList.remove('bad'); onChange(h); }
-    else txt.classList.add('bad');
-  });
-  txt.addEventListener('blur', () => apply(val, false));
-  apply(initial, false);
-  return { set: h => apply(h, false), get: () => val };
-}
-
-function schedule() {
-  if (pending) return;
-  pending = true;
-  requestAnimationFrame(() => { pending = false; render(); });
-}
-
-const solidF = colorField($('solidField'), '#333333', schedule);
-const baseF  = colorField($('baseField'),  '#333333', schedule);
-const eyeF   = colorField($('eyeField'),   '#000000', schedule);
-const bgF    = colorField($('bgField'),    '#ffffff', schedule);
-const stopF  = colorField($('stopField'),  '#667eea', hex => {
-  state.stops[state.sel].color = hex; refreshBar(); schedule();
-});
-
-/* ---------- editor gradien ---------- */
-const gbar = $('gbar'), gstops = $('gstops');
-const cssGrad = stops => 'linear-gradient(90deg,' +
-  stops.slice().sort((a, b) => a.pos - b.pos).map(s => `${s.color} ${s.pos}%`).join(',') + ')';
-
-function refreshBar() {
-  gbar.style.background = cssGrad(state.stops);
-  [...gstops.children].forEach((el, i) => {
-    el.style.left = state.stops[i].pos + '%';
-    el.firstChild.style.background = state.stops[i].color;
-    el.classList.toggle('sel', i === state.sel);
-  });
-}
-function syncStopControls() {
-  const s = state.stops[state.sel];
-  stopF.set(s.color);
-  $('stopPos').value = Math.round(s.pos);
-  $('stopDel').disabled = state.stops.length <= 2;
-}
-function buildHandles() {
-  gstops.innerHTML = '';
-  state.stops.forEach((s, i) => {
-    const h = document.createElement('div');
-    h.className = 'gstop';
-    h.appendChild(document.createElement('i'));
-    h.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation();
-      state.sel = i; syncStopControls(); refreshBar();
-      h.setPointerCapture(e.pointerId);
-      const move = ev => {
-        const r = gbar.getBoundingClientRect();
-        state.stops[i].pos = Math.round(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)));
-        $('stopPos').value = state.stops[i].pos;
-        refreshBar(); schedule();
-      };
-      const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
-      h.addEventListener('pointermove', move);
-      h.addEventListener('pointerup', up);
-      h.addEventListener('pointercancel', up);
-    });
-    gstops.appendChild(h);
-  });
-  refreshBar();
-}
-gbar.addEventListener('pointerdown', e => {
-  const r = gbar.getBoundingClientRect();
-  const pos = Math.round(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)));
-  state.stops.push({ pos, color: colorAt(state.stops, pos) });
-  state.sel = state.stops.length - 1;
-  buildHandles(); syncStopControls(); schedule();
-});
-$('stopPos').addEventListener('input', e => {
-  const v = Math.max(0, Math.min(100, +e.target.value || 0));
-  state.stops[state.sel].pos = v; refreshBar(); schedule();
-});
-$('stopDel').addEventListener('click', () => {
-  if (state.stops.length <= 2) return;
-  state.stops.splice(state.sel, 1);
-  state.sel = Math.max(0, state.sel - 1);
-  buildHandles(); syncStopControls(); schedule();
-});
-$('stopRev').addEventListener('click', () => {
-  state.stops.forEach(s => s.pos = 100 - s.pos);
-  refreshBar(); syncStopControls(); schedule();
-});
-PRESETS.forEach(p => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'preset'; b.title = p.n;
-  b.style.background = cssGrad(p.s.map(([pos, color]) => ({ pos, color })));
-  b.addEventListener('click', () => {
-    state.stops = p.s.map(([pos, color]) => ({ pos, color }));
-    state.sel = 0; buildHandles(); syncStopControls(); schedule();
-  });
-  $('presets').appendChild(b);
-});
-
-/* ---------- tipe isi ---------- */
-function syncPanels() {
-  const t = state.type;
-  $('panelSolid').style.display = t === 'solid' ? 'block' : 'none';
-  $('panelGrad').style.display = ['linear', 'radial', 'conic', 'diamond'].includes(t) ? 'block' : 'none';
-  $('panelImage').style.display = t === 'image' ? 'block' : 'none';
-  document.querySelectorAll('[data-for]').forEach(el => {
-    el.style.display = el.dataset.for.split(' ').includes(t) ? 'flex' : 'none';
-  });
-  $('angleLbl').textContent = t === 'conic' ? 'Sudut awal' : 'Sudut';
-}
-$('fillChips').addEventListener('click', e => {
-  const b = e.target.closest('.chip');
-  if (!b) return;
-  state.type = b.dataset.type;
-  document.querySelectorAll('#fillChips .chip').forEach(c => c.classList.toggle('sel', c === b));
-  syncPanels(); schedule();
-});
-
-/* ---------- gambar (logo & isi) ---------- */
-function loadImageFile(file, maxDim) {
-  return new Promise((resolve, reject) => {
-    const rd = new FileReader();
-    rd.onerror = reject;
-    rd.onload = () => {
-      const src0 = rd.result, im = new Image();
-      im.onerror = reject;
-      im.onload = () => {
-        const w = im.naturalWidth || 300, h = im.naturalHeight || 300;
-        if (file.type === 'image/svg+xml' || Math.max(w, h) <= maxDim) { resolve({ img: im, src: src0, w, h }); return; }
-        const k = maxDim / Math.max(w, h), cw = Math.round(w * k), ch = Math.round(h * k);
-        const c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        c.getContext('2d').drawImage(im, 0, 0, cw, ch);
-        const src = c.toDataURL(file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.9);
-        const im2 = new Image();
-        im2.onload = () => resolve({ img: im2, src, w: cw, h: ch });
-        im2.onerror = reject;
-        im2.src = src;
-      };
-      im.src = src0;
-    };
-    rd.readAsDataURL(file);
-  });
-}
-function sampleImage(img) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 24;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(img, 0, 0, 24, 24);
-  const d = x.getImageData(0, 0, 24, 24).data, out = [];
-  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) out.push([d[i], d[i + 1], d[i + 2]]);
-  return out;
-}
-
-$('fillFile').addEventListener('change', async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    const r = await loadImageFile(file, 1200);
-    r.samples = sampleImage(r.img);
-    state.fill = r;
-    $('fillThumb').src = r.src; $('fillThumb').style.display = 'block';
-    $('fillRemove').style.display = 'inline-block';
-    schedule();
-  } catch (err) { flash('Gambar tidak bisa dibaca.'); }
-  e.target.value = '';
-});
-$('fillRemove').addEventListener('click', () => {
-  state.fill = null;
-  $('fillThumb').style.display = 'none';
-  $('fillRemove').style.display = 'none';
-  schedule();
-});
-
-$('logoFile').addEventListener('change', async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    state.logo = await loadImageFile(file, 800);
-    $('logoOpts').style.display = 'block';
-    $('removeLogo').style.display = 'inline-block';
-    schedule();
-  } catch (err) { flash('Gambar tidak bisa dibaca.'); }
-  e.target.value = '';
-});
-$('removeLogo').addEventListener('click', () => {
-  state.logo = null;
-  $('logoOpts').style.display = 'none';
-  $('removeLogo').style.display = 'none';
-  schedule();
-});
-
-/* ---------- tile gaya ---------- */
-const SAMPLE = ['1101101', '1111011', '0110111', '1011110', '1100101', '0111011', '1010110']
-  .map(s => s.split('').map(ch => ch === '1'));
-STYLES.forEach(s => {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'tile' + (s.id === state.style ? ' sel' : '');
-  const d = dataPath(SAMPLE, 7, s.id, 0.85, 0);
-  btn.innerHTML = `<svg viewBox="0 0 7 7"><path d="${d}" fill="#4a5a8a"/></svg><span>${s.label}</span>`;
-  btn.addEventListener('click', () => {
-    state.style = s.id;
-    document.querySelectorAll('#tiles .tile').forEach(t => t.classList.toggle('sel', t === btn));
-    $('dotRow').style.display = ['dot', 'hdots', 'vdots'].includes(s.id) ? 'flex' : 'none';
-    schedule();
-  });
-  $('tiles').appendChild(btn);
-});
-
-/* ---------- baca pengaturan ---------- */
-function getPaint() {
-  const fl = state.fill;
-  return {
-    type: state.type,
-    solid: solidF.get(),
-    base: baseF.get(),
-    stops: state.stops.map(s => ({ pos: s.pos, color: s.color })),
-    angle: +$('gAngle').value, cx: +$('gCx').value, cy: +$('gCy').value,
-    radius: +$('gRad').value, dia: +$('gDia').value,
-    image: fl ? {
-      src: fl.src, w: fl.w, h: fl.h, fit: $('iFit').value,
-      zoom: +$('iZoom').value / 100, ox: +$('iOx').value, oy: +$('iOy').value,
-      dark: +$('iDark').value / 100
-    } : null
-  };
-}
-
-/* ---------- bangun scene (matriks QR + mask logo) ---------- */
-function buildScene(text) {
-  const tmp = document.createElement('div');
-  const qr = new QRCode(tmp, {
-    text: text, width: 10, height: 10,
-    correctLevel: QRCode.CorrectLevel.H   // level H: tahan rusak ±30%
-  });
-  const model = qr._oQRCode;
-  const n = model.getModuleCount();
-  const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
-
-  const g = [];
-  for (let r = 0; r < n; r++) {
-    g[r] = [];
-    for (let c = 0; c < n; c++) g[r][c] = model.isDark(r, c) && !isFinder(r, c);
-  }
-
-  let logoTag = '', clearedPct = 0;
-  const logo = state.logo;
-  if (logo) {
-    const maxSide = n * $('logoSize').value / 100;
-    const ar = logo.w / logo.h;
-    let bw = maxSide, bh = maxSide;
-    if (ar >= 1) bh = maxSide / ar; else bw = maxSide * ar;
-    const bx = (n - bw) / 2, by = (n - bh) / 2;
-
-    const W = n * PPM;
-    const mc = document.createElement('canvas');
-    mc.width = mc.height = W;
-    const ctx = mc.getContext('2d', { willReadFrequently: true });
-    const mode = document.querySelector('input[name=maskMode]:checked').value;
-    if (mode === 'shape') ctx.drawImage(logo.img, bx * PPM, by * PPM, bw * PPM, bh * PPM);
-    else { ctx.fillStyle = '#000'; ctx.fillRect(bx * PPM, by * PPM, bw * PPM, bh * PPM); }
-    const px = ctx.getImageData(0, 0, W, W).data;
-
-    const S = W + 1, sat = new Int32Array(S * S);
-    for (let y = 0; y < W; y++) {
-      let row = 0;
-      for (let x = 0; x < W; x++) {
-        row += px[(y * W + x) * 4 + 3] > 24 ? 1 : 0;
-        sat[(y + 1) * S + x + 1] = sat[y * S + x + 1] + row;
+        body += o.logoTag || "";
+        const svg =
+          `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
+          `viewBox="0 0 ${T} ${T}" width="${size}" height="${size}">` +
+          (defs ? `<defs>${defs}</defs>` : "") +
+          body +
+          `</svg>`;
+        return { svg, size };
       }
-    }
-    const sum = (x0, y0, x1, y1) => sat[y1 * S + x1] - sat[y0 * S + x1] - sat[y1 * S + x0] + sat[y0 * S + x0];
 
-    const pad = Math.round($('padSize').value / 10 * PPM);
-    let cnt = 0;
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      if (isFinder(r, c)) continue;
-      const x0 = Math.max(0, c * PPM - pad), x1 = Math.min(W, (c + 1) * PPM + pad);
-      const y0 = Math.max(0, r * PPM - pad), y1 = Math.min(W, (r + 1) * PPM + pad);
-      if (sum(x0, y0, x1, y1) > 0) { g[r][c] = false; cnt++; }
-    }
-    clearedPct = cnt / (n * n) * 100;
-    logoTag = `<image x="${f(MARGIN + bx)}" y="${f(MARGIN + by)}" width="${f(bw)}" height="${f(bh)}" ` +
-              `preserveAspectRatio="none" href="${logo.src}" xlink:href="${logo.src}"/>`;
-  }
+      const $ = (id) => document.getElementById(id);
+      const PPM = 10;
+      const UID = Math.random().toString(36).slice(2, 7);
 
-  let eye = $('eyeSel').value;
-  if (eye === 'auto') eye = { square: 'square', rounded: 'rounded', fluid: 'rounded' }[state.style] || 'circle';
+      const input = $("inputText"),
+        qrWrap = $("qrWrap"),
+        qrImg = $("qrImg"),
+        placeholder = $("placeholder");
+      const downloadPng = $("downloadPng"),
+        downloadSvg = $("downloadSvg"),
+        copyBtn = $("copyBtn"),
+        toast = $("toast");
 
-  const out = composeSvg({
-    n, g, style: state.style, ds: $('dotSize').value / 100, eye,
-    paint: getPaint(), opacity: $('fillOp').value / 100,
-    eyeColor: $('eyeSep').checked ? eyeF.get() : null,
-    bg: $('bgSel').value === 'color' ? bgF.get() : null,
-    logoTag, uid: UID
-  });
-  out.clearedPct = clearedPct;
-  return out;
-}
+      const STYLES = [
+        { id: "square", label: "Square" },
+        { id: "rounded", label: "Rounded" },
+        { id: "dot", label: "Dots" },
+        { id: "hdots", label: "Rows ↔" },
+        { id: "vdots", label: "Columns ↕" },
+        { id: "fluid", label: "Liquid" },
+      ];
+      const PRESETS = [
+        {
+          n: "Violet",
+          s: [
+            [0, "#667eea"],
+            [100, "#764ba2"],
+          ],
+        },
+        {
+          n: "Ocean",
+          s: [
+            [0, "#0f2027"],
+            [50, "#203a43"],
+            [100, "#2c5364"],
+          ],
+        },
+        {
+          n: "Fire",
+          s: [
+            [0, "#8e0e00"],
+            [55, "#e52d27"],
+            [100, "#f09819"],
+          ],
+        },
+        {
+          n: "Forest",
+          s: [
+            [0, "#134e5e"],
+            [100, "#2e8b57"],
+          ],
+        },
+        {
+          n: "Neon",
+          s: [
+            [0, "#00a8ff"],
+            [100, "#0033cc"],
+          ],
+        },
+        {
+          n: "Candy",
+          s: [
+            [0, "#ee0979"],
+            [100, "#ff6a00"],
+          ],
+        },
+        {
+          n: "Mono",
+          s: [
+            [0, "#000000"],
+            [100, "#666666"],
+          ],
+        },
+        {
+          n: "Rainbow",
+          s: [
+            [0, "#e11d48"],
+            [25, "#f59e0b"],
+            [50, "#16a34a"],
+            [75, "#2563eb"],
+            [100, "#9333ea"],
+          ],
+        },
+      ];
 
-/* ---------- estimasi kontras ---------- */
-function relLum(rgb) {
-  const c = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-function paintSamples(p) {
-  if (p.type === 'solid') return [hex2rgb(p.solid)];
-  if (p.type === 'image') {
-    if (!p.image || !state.fill || !state.fill.samples.length) return [hex2rgb(p.base)];
-    const k = 1 - p.image.dark;
-    return state.fill.samples.map(s => s.map(v => v * k));
-  }
-  const out = [];
-  for (let i = 0; i <= 24; i++) out.push(hex2rgb(colorAt(p.stops, i / 24 * 100)));
-  return out;
-}
-function contrastInfo() {
-  const p = getPaint();
-  const useBg = $('bgSel').value === 'color';
-  const bgRgb = useBg ? hex2rgb(bgF.get()) : [255, 255, 255];
-  const bgL = relLum(bgRgb);
-  const samples = paintSamples(p);
-  const Ls = samples.map(relLum);
-  const ratios = Ls.map(L => (Math.max(L, bgL) + 0.05) / (Math.min(L, bgL) + 0.05)).sort((a, b) => a - b);
-  const worst = ratios[Math.floor(ratios.length * 0.1)];
-  const meanL = Ls.reduce((a, b) => a + b, 0) / Ls.length;
-  const vs = useBg ? 'background' : 'putih';
-  if (meanL > bgL) return { cls: 'bad', text: `Modul lebih terang dari ${vs} (QR terbalik), banyak scanner gagal membacanya` };
-  if (worst >= 4.5) return { cls: 'ok', text: `Kontras bagus (${worst.toFixed(1)}:1 vs ${vs})` };
-  if (worst >= 3)   return { cls: 'mid', text: `Kontras sedang (${worst.toFixed(1)}:1 vs ${vs}), tes scan dulu` };
-  return { cls: 'bad', text: `Kontras rendah (${worst.toFixed(1)}:1 vs ${vs}), berisiko tidak terbaca` };
-}
+      const state = {
+        style: "square",
+        type: "solid",
+        stops: [
+          { pos: 0, color: "#667eea" },
+          { pos: 100, color: "#764ba2" },
+        ],
+        sel: 0,
+        logo: null,
+        fill: null, // { img, src, w, h, samples }
+      };
+      let current = null,
+        token = 0,
+        pending = false;
 
-/* ---------- render ---------- */
-function rasterize(svg, size) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
-      canvas.getContext('2d').drawImage(img, 0, 0, size, size);
-      resolve(canvas);
-    };
-    img.onerror = () => reject(new Error('raster-failed'));
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  });
-}
+      function colorField(host, initial, onChange) {
+        host.classList.add("cf");
+        host.innerHTML =
+          '<input type="color" aria-label="Pick color">' +
+          '<input type="text" maxlength="9" spellcheck="false" placeholder="#RRGGBB" aria-label="HEX code">';
+        const pick = host.children[0],
+          txt = host.children[1];
+        let val = initial;
+        const apply = (hex, fire) => {
+          val = hex;
+          pick.value = hex;
+          txt.value = hex.toUpperCase();
+          txt.classList.remove("bad");
+          if (fire) onChange(hex);
+        };
+        pick.addEventListener("input", () => apply(pick.value, true));
+        txt.addEventListener("input", () => {
+          const h = normHex(txt.value);
+          if (h) {
+            val = h;
+            pick.value = h;
+            txt.classList.remove("bad");
+            onChange(h);
+          } else txt.classList.add("bad");
+        });
+        txt.addEventListener("blur", () => apply(val, false));
+        apply(initial, false);
+        return { set: (h) => apply(h, false), get: () => val };
+      }
 
-function syncLabels() {
-  document.querySelectorAll('input[type=range]').forEach(el => {
-    const v = el.nextElementSibling;
-    if (!v || !v.classList.contains('val')) return;
-    const x = el.value / (+el.dataset.div || 1);
-    v.textContent = (Number.isInteger(x) ? x : x.toFixed(1)) + (el.dataset.unit || '');
-  });
-}
+      function schedule() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          render();
+        });
+      }
 
-function showMessage(msg, isError) {
-  qrImg.style.display = 'none';
-  placeholder.style.display = '';
-  placeholder.className = isError ? 'error' : 'placeholder';
-  placeholder.textContent = msg;
-  downloadPng.disabled = downloadSvg.disabled = copyBtn.disabled = true;
-  $('covLine').textContent = $('conLine').textContent = '';
-  current = null;
-}
+      const solidF = colorField($("solidField"), "#14146b", schedule);
+      const baseF = colorField($("baseField"), "#333333", schedule);
+      const eyeF = colorField($("eyeField"), "#000000", schedule);
+      const bgF = colorField($("bgField"), "#ffffff", schedule);
+      const stopF = colorField($("stopField"), "#667eea", (hex) => {
+        state.stops[state.sel].color = hex;
+        refreshBar();
+        schedule();
+      });
 
-async function render() {
-  const my = ++token;
-  syncLabels();
-  const text = input.value;
-  if (!text.trim()) { showMessage('QR code akan muncul di sini', false); return; }
-  try {
-    const scene = buildScene(text);
-    const canvas = await rasterize(scene.svg, scene.size);
-    if (my !== token) return;
-    current = { svg: scene.svg, canvas, size: scene.size };
-    qrImg.src = canvas.toDataURL('image/png');     // <img> PNG → klik kanan Copy image tetap transparan
-    qrImg.style.display = 'block';
-    placeholder.style.display = 'none';
-    downloadPng.disabled = downloadSvg.disabled = copyBtn.disabled = false;
+      const gbar = $("gbar"),
+        gstops = $("gstops");
+      const cssGrad = (stops) =>
+        "linear-gradient(90deg," +
+        stops
+          .slice()
+          .sort((a, b) => a.pos - b.pos)
+          .map((s) => `${s.color} ${s.pos}%`)
+          .join(",") +
+        ")";
 
-    const cov = $('covLine');
-    if (state.logo) {
-      const pct = scene.clearedPct;
-      cov.className = pct > 25 ? 'bad' : pct > 15 ? 'mid' : 'ok';
-      cov.textContent = `Area kosong untuk logo: ${pct.toFixed(1)}% — ` +
-        (pct > 25 ? 'berisiko, kecilkan logo / kurangi jarak' : pct > 15 ? 'cukup besar, tes scan dulu' : 'aman');
-    } else cov.textContent = '';
-    const ci = contrastInfo();
-    $('conLine').className = ci.cls;
-    $('conLine').textContent = ci.text;
-  } catch (err) {
-    if (my !== token) return;
-    const long = err && /overflow/i.test(err.message || '');
-    showMessage(long ? 'Teks terlalu panjang untuk dijadikan QR code.' : 'Gagal membuat QR. Coba gambar lain.', true);
-  }
-}
+      function refreshBar() {
+        gbar.style.background = cssGrad(state.stops);
+        [...gstops.children].forEach((el, i) => {
+          el.style.left = state.stops[i].pos + "%";
+          el.firstChild.style.background = state.stops[i].color;
+          el.classList.toggle("sel", i === state.sel);
+        });
+      }
+      function syncStopControls() {
+        const s = state.stops[state.sel];
+        stopF.set(s.color);
+        $("stopPos").value = Math.round(s.pos);
+        $("stopDel").disabled = state.stops.length <= 2;
+      }
+      function buildHandles() {
+        gstops.innerHTML = "";
+        state.stops.forEach((s, i) => {
+          const h = document.createElement("div");
+          h.className = "gstop";
+          h.appendChild(document.createElement("i"));
+          h.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            state.sel = i;
+            syncStopControls();
+            refreshBar();
+            h.setPointerCapture(e.pointerId);
+            const move = (ev) => {
+              const r = gbar.getBoundingClientRect();
+              state.stops[i].pos = Math.round(
+                Math.max(
+                  0,
+                  Math.min(100, ((ev.clientX - r.left) / r.width) * 100),
+                ),
+              );
+              $("stopPos").value = state.stops[i].pos;
+              refreshBar();
+              schedule();
+            };
+            const up = () => {
+              h.removeEventListener("pointermove", move);
+              h.removeEventListener("pointerup", up);
+              h.removeEventListener("pointercancel", up);
+            };
+            h.addEventListener("pointermove", move);
+            h.addEventListener("pointerup", up);
+            h.addEventListener("pointercancel", up);
+          });
+          gstops.appendChild(h);
+        });
+        refreshBar();
+      }
+      gbar.addEventListener("pointerdown", (e) => {
+        const r = gbar.getBoundingClientRect();
+        const pos = Math.round(
+          Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)),
+        );
+        state.stops.push({ pos, color: colorAt(state.stops, pos) });
+        state.sel = state.stops.length - 1;
+        buildHandles();
+        syncStopControls();
+        schedule();
+      });
+      $("stopPos").addEventListener("input", (e) => {
+        const v = Math.max(0, Math.min(100, +e.target.value || 0));
+        state.stops[state.sel].pos = v;
+        refreshBar();
+        schedule();
+      });
+      $("stopDel").addEventListener("click", () => {
+        if (state.stops.length <= 2) return;
+        state.stops.splice(state.sel, 1);
+        state.sel = Math.max(0, state.sel - 1);
+        buildHandles();
+        syncStopControls();
+        schedule();
+      });
+      $("stopRev").addEventListener("click", () => {
+        state.stops.forEach((s) => (s.pos = 100 - s.pos));
+        refreshBar();
+        syncStopControls();
+        schedule();
+      });
+      PRESETS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "preset";
+        b.title = p.n;
+        b.style.background = cssGrad(
+          p.s.map(([pos, color]) => ({ pos, color })),
+        );
+        b.addEventListener("click", () => {
+          state.stops = p.s.map(([pos, color]) => ({ pos, color }));
+          state.sel = 0;
+          buildHandles();
+          syncStopControls();
+          schedule();
+        });
+        $("presets").appendChild(b);
+      });
 
-function flash(msg) {
-  toast.textContent = msg;
-  clearTimeout(flash.t);
-  flash.t = setTimeout(() => toast.textContent = '', 2500);
-}
-function saveBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+      function syncPanels() {
+        const t = state.type;
+        $("panelSolid").style.display = t === "solid" ? "block" : "none";
+        $("panelGrad").style.display = [
+          "linear",
+          "radial",
+          "conic",
+          "diamond",
+        ].includes(t)
+          ? "block"
+          : "none";
+        $("panelImage").style.display = t === "image" ? "block" : "none";
+        document.querySelectorAll("[data-for]").forEach((el) => {
+          el.style.display = el.dataset.for.split(" ").includes(t)
+            ? "flex"
+            : "none";
+        });
+        $("angleLbl").textContent = t === "conic" ? "Start angle" : "Angle";
+      }
+      $("fillChips").addEventListener("click", (e) => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        state.type = b.dataset.type;
+        document
+          .querySelectorAll("#fillChips .chip")
+          .forEach((c) => c.classList.toggle("sel", c === b));
+        syncPanels();
+        schedule();
+      });
 
-/* ---------- event ---------- */
-input.addEventListener('input', schedule);
-document.querySelectorAll('.rerender').forEach(el => {
-  const ev = (el.tagName === 'SELECT' || el.type === 'radio' || el.type === 'checkbox') ? 'change' : 'input';
-  el.addEventListener(ev, () => {
-    if (el.id === 'eyeSep') $('eyeField').style.display = el.checked ? 'inline-flex' : 'none';
-    if (el.id === 'bgSel') $('bgField').style.display = el.value === 'color' ? 'inline-flex' : 'none';
-    schedule();
-  });
-});
-$('pvTools').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  document.querySelectorAll('#pvTools button').forEach(x => x.classList.toggle('sel', x === b));
-  qrWrap.classList.remove('pv-checker', 'pv-white', 'pv-dark');
-  qrWrap.classList.add(b.dataset.bg);
-});
+      function loadImageFile(file, maxDim) {
+        return new Promise((resolve, reject) => {
+          const rd = new FileReader();
+          rd.onerror = reject;
+          rd.onload = () => {
+            const src0 = rd.result,
+              im = new Image();
+            im.onerror = reject;
+            im.onload = () => {
+              const w = im.naturalWidth || 300,
+                h = im.naturalHeight || 300;
+              if (file.type === "image/svg+xml" || Math.max(w, h) <= maxDim) {
+                resolve({ img: im, src: src0, w, h });
+                return;
+              }
+              const k = maxDim / Math.max(w, h),
+                cw = Math.round(w * k),
+                ch = Math.round(h * k);
+              const c = document.createElement("canvas");
+              c.width = cw;
+              c.height = ch;
+              c.getContext("2d").drawImage(im, 0, 0, cw, ch);
+              const src = c.toDataURL(
+                file.type === "image/jpeg" ? "image/jpeg" : "image/png",
+                0.9,
+              );
+              const im2 = new Image();
+              im2.onload = () => resolve({ img: im2, src, w: cw, h: ch });
+              im2.onerror = reject;
+              im2.src = src;
+            };
+            im.src = src0;
+          };
+          rd.readAsDataURL(file);
+        });
+      }
+      function sampleImage(img) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 24;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 24, 24);
+        const d = x.getImageData(0, 0, 24, 24).data,
+          out = [];
+        for (let i = 0; i < d.length; i += 4)
+          if (d[i + 3] > 128) out.push([d[i], d[i + 1], d[i + 2]]);
+        return out;
+      }
 
-downloadPng.addEventListener('click', async () => {
-  if (!current) return;
-  try {
-    const size = +$('pngSize').value;
-    const cv = size === current.canvas.width ? current.canvas : await rasterize(current.svg, size);
-    cv.toBlob(b => { saveBlob(b, 'qr-code.png'); flash(`PNG ${size}px berhasil diunduh`); }, 'image/png');
-  } catch (e) { flash('Gagal membuat PNG pada ukuran itu. Coba ukuran lebih kecil.'); }
-});
-downloadSvg.addEventListener('click', () => {
-  if (!current) return;
-  saveBlob(new Blob([current.svg], { type: 'image/svg+xml;charset=utf-8' }), 'qr-code.svg');
-  flash('SVG berhasil diunduh');
-});
-copyBtn.addEventListener('click', () => {
-  if (!current) return;
-  current.canvas.toBlob(async blob => {
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      flash('Gambar berhasil disalin');
-    } catch (e) { flash('Gagal menyalin. Coba klik kanan QR → Copy image.'); }
-  }, 'image/png');
-});
+      $("fillFile").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const r = await loadImageFile(file, 1200);
+          r.samples = sampleImage(r.img);
+          state.fill = r;
+          $("fillThumb").src = r.src;
+          $("fillThumb").style.display = "block";
+          $("fillRemove").style.display = "inline-block";
+          schedule();
+        } catch (err) {
+          flash("That image could not be read.");
+        }
+        e.target.value = "";
+      });
+      $("fillRemove").addEventListener("click", () => {
+        state.fill = null;
+        $("fillThumb").style.display = "none";
+        $("fillRemove").style.display = "none";
+        schedule();
+      });
 
-/* ---------- init ---------- */
-buildHandles();
-syncStopControls();
-syncPanels();
-syncLabels();
-render();
-</script>
-</body>
+      $("logoFile").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          state.logo = await loadImageFile(file, 800);
+          $("logoOpts").style.display = "block";
+          $("removeLogo").style.display = "inline-block";
+          schedule();
+        } catch (err) {
+          flash("That image could not be read.");
+        }
+        e.target.value = "";
+      });
+      $("removeLogo").addEventListener("click", () => {
+        state.logo = null;
+        $("logoOpts").style.display = "none";
+        $("removeLogo").style.display = "none";
+        schedule();
+      });
+
+      const SAMPLE = [
+        "1101101",
+        "1111011",
+        "0110111",
+        "1011110",
+        "1100101",
+        "0111011",
+        "1010110",
+      ].map((s) => s.split("").map((ch) => ch === "1"));
+      STYLES.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile" + (s.id === state.style ? " sel" : "");
+        const d = dataPath(SAMPLE, 7, s.id, 0.85, 0);
+        btn.innerHTML = `<svg viewBox="0 0 7 7" aria-hidden="true"><path d="${d}"/></svg><span>${s.label}</span>`;
+        btn.addEventListener("click", () => {
+          state.style = s.id;
+          document
+            .querySelectorAll("#tiles .tile")
+            .forEach((t) => t.classList.toggle("sel", t === btn));
+          $("dotRow").style.display = ["dot", "hdots", "vdots"].includes(s.id)
+            ? "flex"
+            : "none";
+          schedule();
+        });
+        $("tiles").appendChild(btn);
+      });
+
+      function getPaint() {
+        const fl = state.fill;
+        return {
+          type: state.type,
+          solid: solidF.get(),
+          base: baseF.get(),
+          stops: state.stops.map((s) => ({ pos: s.pos, color: s.color })),
+          angle: +$("gAngle").value,
+          cx: +$("gCx").value,
+          cy: +$("gCy").value,
+          radius: +$("gRad").value,
+          dia: +$("gDia").value,
+          image: fl
+            ? {
+                src: fl.src,
+                w: fl.w,
+                h: fl.h,
+                fit: $("iFit").value,
+                zoom: +$("iZoom").value / 100,
+                ox: +$("iOx").value,
+                oy: +$("iOy").value,
+                dark: +$("iDark").value / 100,
+              }
+            : null,
+        };
+      }
+
+      function buildScene(text) {
+        const tmp = document.createElement("div");
+        const bytes = Array.from(new TextEncoder().encode(text));
+        const H_CAPACITY = [
+          7, 14, 24, 34, 44, 58, 64, 84, 98, 119, 137, 155, 177, 194, 220, 250,
+          280, 310, 338, 382, 403, 439, 461, 511, 535, 593, 625, 658, 698, 742,
+          790, 842, 898, 958, 983, 1051, 1093, 1139, 1219, 1273,
+        ];
+        const version = H_CAPACITY.findIndex((c) => bytes.length <= c) + 1;
+        if (!version) throw new Error("overflow");
+        // qrcodejs mis-encodes emoji, so the UTF-8 bytes are handed to its model directly
+        const model = new QRCode(tmp, {
+          text: "a",
+          width: 10,
+          height: 10,
+          correctLevel: QRCode.CorrectLevel.H,
+        })._oQRCode;
+        model.typeNumber = version;
+        model.dataList = [];
+        model.dataCache = null;
+        model.addData("a");
+        model.dataList[0].parsedData = bytes;
+        model.make();
+        const n = model.getModuleCount();
+        const isFinder = (r, c) =>
+          (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+
+        const g = [];
+        for (let r = 0; r < n; r++) {
+          g[r] = [];
+          for (let c = 0; c < n; c++)
+            g[r][c] = model.isDark(r, c) && !isFinder(r, c);
+        }
+
+        let logoTag = "",
+          clearedPct = 0;
+        const logo = state.logo;
+        if (logo) {
+          const maxSide = (n * $("logoSize").value) / 100;
+          const ar = logo.w / logo.h;
+          let bw = maxSide,
+            bh = maxSide;
+          if (ar >= 1) bh = maxSide / ar;
+          else bw = maxSide * ar;
+          const bx = (n - bw) / 2,
+            by = (n - bh) / 2;
+
+          const W = n * PPM;
+          const mc = document.createElement("canvas");
+          mc.width = mc.height = W;
+          const ctx = mc.getContext("2d", { willReadFrequently: true });
+          const mode = document.querySelector(
+            "input[name=maskMode]:checked",
+          ).value;
+          if (mode === "shape")
+            ctx.drawImage(logo.img, bx * PPM, by * PPM, bw * PPM, bh * PPM);
+          else {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(bx * PPM, by * PPM, bw * PPM, bh * PPM);
+          }
+          const px = ctx.getImageData(0, 0, W, W).data;
+
+          const S = W + 1,
+            sat = new Int32Array(S * S);
+          for (let y = 0; y < W; y++) {
+            let row = 0;
+            for (let x = 0; x < W; x++) {
+              row += px[(y * W + x) * 4 + 3] > 24 ? 1 : 0;
+              sat[(y + 1) * S + x + 1] = sat[y * S + x + 1] + row;
+            }
+          }
+          const sum = (x0, y0, x1, y1) =>
+            sat[y1 * S + x1] -
+            sat[y0 * S + x1] -
+            sat[y1 * S + x0] +
+            sat[y0 * S + x0];
+
+          const pad = Math.round(($("padSize").value / 10) * PPM);
+          let cnt = 0;
+          for (let r = 0; r < n; r++)
+            for (let c = 0; c < n; c++) {
+              if (isFinder(r, c)) continue;
+              const x0 = Math.max(0, c * PPM - pad),
+                x1 = Math.min(W, (c + 1) * PPM + pad);
+              const y0 = Math.max(0, r * PPM - pad),
+                y1 = Math.min(W, (r + 1) * PPM + pad);
+              if (sum(x0, y0, x1, y1) > 0) {
+                g[r][c] = false;
+                cnt++;
+              }
+            }
+          clearedPct = (cnt / (n * n)) * 100;
+          logoTag =
+            `<image x="${f(MARGIN + bx)}" y="${f(MARGIN + by)}" width="${f(bw)}" height="${f(bh)}" ` +
+            `preserveAspectRatio="none" href="${logo.src}" xlink:href="${logo.src}"/>`;
+        }
+
+        let eye = $("eyeSel").value;
+        if (eye === "auto")
+          eye =
+            { square: "square", rounded: "rounded", fluid: "rounded" }[
+              state.style
+            ] || "circle";
+
+        const out = composeSvg({
+          n,
+          g,
+          style: state.style,
+          ds: $("dotSize").value / 100,
+          eye,
+          paint: getPaint(),
+          opacity: $("fillOp").value / 100,
+          eyeColor: $("eyeSep").checked ? eyeF.get() : null,
+          bg: $("bgSel").value === "color" ? bgF.get() : null,
+          logoTag,
+          uid: UID,
+        });
+        out.clearedPct = clearedPct;
+        out.n = n;
+        return out;
+      }
+
+      function relLum(rgb) {
+        const c = rgb.map((v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      }
+      function paintSamples(p) {
+        if (p.type === "solid") return [hex2rgb(p.solid)];
+        if (p.type === "image") {
+          if (!p.image || !state.fill || !state.fill.samples.length)
+            return [hex2rgb(p.base)];
+          const k = 1 - p.image.dark;
+          return state.fill.samples.map((s) => s.map((v) => v * k));
+        }
+        const out = [];
+        for (let i = 0; i <= 24; i++)
+          out.push(hex2rgb(colorAt(p.stops, (i / 24) * 100)));
+        return out;
+      }
+      function contrastInfo() {
+        const p = getPaint();
+        const useBg = $("bgSel").value === "color";
+        const bgRgb = useBg ? hex2rgb(bgF.get()) : [255, 255, 255];
+        const bgL = relLum(bgRgb);
+        const samples = paintSamples(p);
+        const Ls = samples.map(relLum);
+        const ratios = Ls.map(
+          (L) => (Math.max(L, bgL) + 0.05) / (Math.min(L, bgL) + 0.05),
+        ).sort((a, b) => a - b);
+        const worst = ratios[Math.floor(ratios.length * 0.1)];
+        const meanL = Ls.reduce((a, b) => a + b, 0) / Ls.length;
+        const vs = useBg ? "background" : "white";
+        if (meanL > bgL)
+          return {
+            cls: "bad",
+            text: `Modules are lighter than the ${vs} (inverted). Many scanners fail on this`,
+          };
+        if (worst >= 4.5)
+          return {
+            cls: "ok",
+            text: `Good contrast (${worst.toFixed(1)}:1 vs ${vs})`,
+          };
+        if (worst >= 3)
+          return {
+            cls: "mid",
+            text: `Medium contrast (${worst.toFixed(1)}:1 vs ${vs}), test scan first`,
+          };
+        return {
+          cls: "bad",
+          text: `Low contrast (${worst.toFixed(1)}:1 vs ${vs}), may not scan`,
+        };
+      }
+
+      function rasterize(svg, size) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = size;
+            canvas.getContext("2d").drawImage(img, 0, 0, size, size);
+            resolve(canvas);
+          };
+          img.onerror = () => reject(new Error("raster-failed"));
+          img.src =
+            "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        });
+      }
+
+      function syncLabels() {
+        document.querySelectorAll("input[type=range]").forEach((el) => {
+          const v = el.nextElementSibling;
+          if (!v || !v.classList.contains("val")) return;
+          const x = el.value / (+el.dataset.div || 1);
+          v.textContent =
+            (Number.isInteger(x) ? x : x.toFixed(1)) + (el.dataset.unit || "");
+        });
+      }
+
+      function showMessage(msg, isError) {
+        qrImg.style.display = "none";
+        placeholder.style.display = "";
+        placeholder.className = isError ? "error" : "placeholder";
+        placeholder.textContent = msg;
+        downloadPng.disabled = downloadSvg.disabled = copyBtn.disabled = true;
+        $("covLine").textContent = $("conLine").textContent = "";
+        setVerdict("", "waiting for input");
+        clearFx();
+        current = null;
+      }
+
+      async function render() {
+        const my = ++token;
+        syncLabels();
+        const text = content();
+        $("defTag").hidden = !!input.value.trim();
+        if (!text.trim()) {
+          showMessage("Your QR code appears here", false);
+          return;
+        }
+        try {
+          const scene = buildScene(text);
+          const canvas = await rasterize(scene.svg, scene.size);
+          if (my !== token) return;
+          current = { svg: scene.svg, canvas, size: scene.size, n: scene.n };
+          qrImg.src = canvas.toDataURL("image/png");
+          qrImg.style.display = "block";
+          animateTo(scene, canvas);
+          syncSats();
+          placeholder.style.display = "none";
+          downloadPng.disabled =
+            downloadSvg.disabled =
+            copyBtn.disabled =
+              false;
+
+          const cov = $("covLine");
+          if (state.logo) {
+            const pct = scene.clearedPct;
+            cov.className = pct > 25 ? "bad" : pct > 15 ? "mid" : "ok";
+            cov.textContent =
+              `Cleared for logo: ${pct.toFixed(1)}%, ` +
+              (pct > 25
+                ? "risky: shrink the logo or padding"
+                : pct > 15
+                  ? "large: test scan first"
+                  : "safe");
+          } else cov.textContent = "";
+          const ci = contrastInfo();
+          $("conLine").className = ci.cls;
+          $("conLine").textContent = ci.text;
+          const darkTrap =
+            qrWrap.classList.contains("pv-dark") &&
+            $("bgSel").value === "none" &&
+            ci.cls !== "bad";
+          if (darkTrap)
+            $("conLine").textContent =
+              "Dark preview: this transparent code will not scan on dark surfaces. Add a background under Color.";
+          const levels = [
+            ci.cls,
+            state.logo ? cov.className : "ok",
+            darkTrap ? "mid" : "ok",
+          ];
+          if (levels.includes("bad")) setVerdict("bad", "hard to scan");
+          else if (levels.includes("mid"))
+            setVerdict(
+              "mid",
+              darkTrap ? "light surfaces only" : "test scan first",
+            );
+          else setVerdict("ok", "scan-ready");
+        } catch (err) {
+          if (my !== token) return;
+          const long = new TextEncoder().encode(text).length > 1273;
+          showMessage(
+            long
+              ? "That text is too long for a QR code. Shorten it."
+              : "Could not build the code. Try another image.",
+            true,
+          );
+        }
+      }
+
+      function flash(msg) {
+        toast.textContent = msg;
+        clearTimeout(flash.t);
+        flash.t = setTimeout(() => (toast.textContent = ""), 2500);
+      }
+      function saveBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      input.addEventListener("input", schedule);
+      document.querySelectorAll(".rerender").forEach((el) => {
+        const ev =
+          el.tagName === "SELECT" ||
+          el.type === "radio" ||
+          el.type === "checkbox"
+            ? "change"
+            : "input";
+        el.addEventListener(ev, () => {
+          if (el.id === "eyeSep")
+            $("eyeField").style.display = el.checked ? "inline-flex" : "none";
+          if (el.id === "bgSel")
+            $("bgField").style.display =
+              el.value === "color" ? "inline-flex" : "none";
+          schedule();
+        });
+      });
+      $("pvTools").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        document
+          .querySelectorAll("#pvTools button")
+          .forEach((x) => x.classList.toggle("sel", x === b));
+        qrWrap.classList.remove("pv-checker", "pv-white", "pv-dark");
+        qrWrap.classList.add(b.dataset.bg);
+        schedule();
+      });
+
+      downloadPng.addEventListener("click", async () => {
+        if (!current) return;
+        try {
+          const size = +$("pngSize").value;
+          const cv =
+            size === current.canvas.width
+              ? current.canvas
+              : await rasterize(current.svg, size);
+          cv.toBlob((b) => {
+            saveBlob(b, fileName("png"));
+            flash(`PNG ${size}px downloaded`);
+          }, "image/png");
+        } catch (e) {
+          flash("Could not make a PNG that large. Try a smaller size.");
+        }
+      });
+      downloadSvg.addEventListener("click", () => {
+        if (!current) return;
+        saveBlob(
+          new Blob([current.svg], { type: "image/svg+xml;charset=utf-8" }),
+          fileName("svg"),
+        );
+        flash("SVG downloaded");
+      });
+      copyBtn.addEventListener("click", () => {
+        if (!current) return;
+        current.canvas.toBlob(async (blob) => {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({ "image/png": blob }),
+            ]);
+            flash("Image copied");
+          } catch (e) {
+            flash("Copy failed. Right-click the code and choose Copy image.");
+          }
+        }, "image/png");
+      });
+
+      const calm = matchMedia("(prefers-reduced-motion: reduce)");
+      const fx = $("fx"),
+        fxc = fx.getContext("2d");
+
+      function setVerdict(cls, text) {
+        $("badge").className = "badge " + cls;
+        $("verdict").textContent = text;
+      }
+
+      /* ---- colors pulled from the uploaded logo ---- */
+      function logoPalette(img) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 96;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 96, 96);
+        const d = x.getImageData(0, 0, 96, 96).data,
+          buckets = new Map();
+        let total = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 160 || Math.min(d[i], d[i + 1], d[i + 2]) > 232)
+            continue;
+          total++;
+          const key =
+            ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+          const b = buckets.get(key) || [0, 0, 0, 0];
+          b[0]++;
+          b[1] += d[i];
+          b[2] += d[i + 1];
+          b[3] += d[i + 2];
+          buckets.set(key, b);
+        }
+        const ranked = [...buckets.values()]
+          .filter((b) => b[0] > total * 0.012)
+          .map((b) => {
+            const rgb = [b[1] / b[0], b[2] / b[0], b[3] / b[0]];
+            const sat =
+              (Math.max(...rgb) - Math.min(...rgb)) / (Math.max(...rgb) || 1);
+            const fit = Math.min(1, 1.05 / (relLum(rgb) + 0.05) / 4.7); // colors needing less darkening stay truer
+            return { rgb, score: b[0] * (0.3 + sat) * fit * fit };
+          })
+          .sort((a, b) => b.score - a.score);
+        const picked = [];
+        for (const { rgb } of ranked) {
+          if (
+            picked.every(
+              (p) =>
+                Math.hypot(p[0] - rgb[0], p[1] - rgb[1], p[2] - rgb[2]) > 72,
+            )
+          )
+            picked.push(rgb);
+          if (picked.length === 4) break;
+        }
+        return picked;
+      }
+      /* darken until the color stands out enough from the background to scan */
+      function scanSafe(rgb) {
+        const bg =
+          $("bgSel").value === "color" ? relLum(hex2rgb(bgF.get())) : 1;
+        let c = rgb.slice();
+        for (let i = 0; i < 60 && (bg + 0.05) / (relLum(c) + 0.05) < 4.7; i++)
+          c = c.map((v) => v * 0.93);
+        return rgb2hex(c);
+      }
+      function applyLogoColors(type, colors, eyeColor) {
+        document.querySelector(`#fillChips [data-type=${type}]`).click();
+        if (type === "solid") solidF.set(colors[0]);
+        else {
+          state.stops = colors.map((color, i) => ({
+            pos: Math.round((i / (colors.length - 1)) * 100),
+            color,
+          }));
+          state.sel = 0;
+          buildHandles();
+          syncStopControls();
+        }
+        $("eyeSep").checked = !!eyeColor;
+        $("eyeField").style.display = eyeColor ? "inline-flex" : "none";
+        if (eyeColor) eyeF.set(eyeColor);
+        $("fillOp").value = 100;
+        qrFollows = false;
+        syncLabels();
+        schedule();
+      }
+      let paletteKey = null;
+      function syncLogoColors() {
+        const logo = state.logo,
+          key = logo ? logo.src + $("bgSel").value + bgF.get() : "";
+        if (key === paletteKey) return;
+        paletteKey = key;
+        const raw = logo ? logoPalette(logo.img) : [];
+        const safe = [...new Set(raw.map(scanSafe))];
+        document.querySelectorAll(".logo-colors").forEach((host) => {
+          host.replaceChildren();
+          const title = document.createElement("h2");
+          title.textContent = "Colors from your logo";
+          host.appendChild(title);
+          const note = (text) => {
+            const p = document.createElement("p");
+            p.className = "note";
+            p.textContent = text;
+            host.appendChild(p);
+          };
+          if (!safe.length) {
+            note(
+              logo
+                ? "This logo is mostly white, so there is no color dark enough to borrow."
+                : "Add a logo and its colors show up here.",
+            );
+            if (!logo && host.dataset.link) {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "btn-secondary";
+              b.textContent = "Add a logo";
+              b.addEventListener("click", () => openPane("paneLogo"));
+              host.appendChild(b);
+            }
+            return;
+          }
+          const main = safe[0],
+            second = safe[1] || rgb2hex(hex2rgb(main).map((v) => v * 0.5));
+          const all = safe.length > 1 ? safe : [main, second];
+          const row = document.createElement("div");
+          row.className = "looks";
+          const add = (label, paint, run) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "lc";
+            const dot = document.createElement("i");
+            dot.style.background = paint;
+            b.append(dot, label);
+            b.addEventListener("click", run);
+            row.appendChild(b);
+          };
+          const list = all.join(",");
+          add("Solid", main, () => applyLogoColors("solid", [main]));
+          add("Linear", `linear-gradient(135deg,${list})`, () =>
+            applyLogoColors("linear", all),
+          );
+          add("Radial", `radial-gradient(circle,${list})`, () =>
+            applyLogoColors("radial", all),
+          );
+          add("Angular", `conic-gradient(${list},${main})`, () =>
+            applyLogoColors("conic", [...all, main]),
+          );
+          add(
+            "Accent eyes",
+            `radial-gradient(circle,${second} 0 42%,${main} 45%)`,
+            () => applyLogoColors("solid", [main], second),
+          );
+          host.appendChild(row);
+          note(
+            "Light logo colors are darkened a little so the code still scans.",
+          );
+        });
+      }
+
+      let lastFrame = null,
+        fxRaf = 0,
+        animateNext = false;
+      function clearFx() {
+        cancelAnimationFrame(fxRaf);
+        lastFrame = null;
+        fxc.clearRect(0, 0, fx.width, fx.height);
+        qrWrap.classList.remove("flying");
+      }
+      const ease = (t) =>
+        t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const overshoot = (t) =>
+        1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+      function unitList(n) {
+        const units = [],
+          last = MARGIN + n - 7,
+          T = n + MARGIN * 2;
+        const eyes = [
+          [MARGIN, MARGIN],
+          [last, MARGIN],
+          [MARGIN, last],
+        ];
+        eyes.forEach(([x, y]) => units.push({ x, y, w: 7, eye: true }));
+        for (let y = 0; y < T; y++)
+          for (let x = 0; x < T; x++)
+            if (
+              !eyes.some(
+                ([ex, ey]) => x >= ex && x < ex + 7 && y >= ey && y < ey + 7,
+              )
+            )
+              units.push({ x, y, w: 1 });
+        return units;
+      }
+      function compare(a, b, S, x, y, size) {
+        let shape = 0,
+          tone = 0,
+          had = 0,
+          has = 0;
+        for (let j = y; j < y + size; j += 2)
+          for (let i = x; i < x + size; i += 2) {
+            const k = (j * S + i) * 4;
+            had |= a[k + 3] > 40;
+            has |= b[k + 3] > 40;
+            if (Math.abs(a[k + 3] - b[k + 3]) > 40) shape++;
+            else if (
+              b[k + 3] &&
+              Math.abs(a[k] - b[k]) +
+                Math.abs(a[k + 1] - b[k + 1]) +
+                Math.abs(a[k + 2] - b[k + 2]) >
+                18
+            )
+              tone++;
+          }
+        return shape > 2
+          ? had && has
+            ? "morph"
+            : "pop"
+          : tone > 2 || shape
+            ? "fade"
+            : null;
+      }
+      function animateTo(scene, canvas) {
+        const prev = lastFrame,
+          wanted = animateNext;
+        animateNext = false;
+        lastFrame = { canvas, n: scene.n };
+        cancelAnimationFrame(fxRaf);
+        qrWrap.classList.remove("flying");
+        if (calm.matches || scene.n > 81 || (prev && !wanted)) return;
+
+        const S = canvas.width,
+          T = scene.n + MARGIN * 2,
+          u = S / T;
+        const old =
+          prev && prev.n === scene.n && prev.canvas.width === S
+            ? prev.canvas
+            : null;
+        const base = document.createElement("canvas");
+        base.width = base.height = fx.width = fx.height = S;
+        const bc = base.getContext("2d");
+        const now = canvas.getContext("2d").getImageData(0, 0, S, S).data;
+        const before = old
+          ? old.getContext("2d").getImageData(0, 0, S, S).data
+          : new Uint8ClampedArray(now.length);
+        const moving = [];
+        unitList(scene.n).forEach((m) => {
+          const sx = m.x * u,
+            sy = m.y * u,
+            sw = m.w * u;
+          const kind = compare(before, now, S, sx, sy, sw);
+          if (!kind) {
+            bc.drawImage(canvas, sx, sy, sw, sw, sx, sy, sw, sw);
+            return;
+          }
+          const dist =
+            Math.hypot(m.x + m.w / 2 - T / 2, m.y + m.w / 2 - T / 2) /
+            (T * 0.7);
+          moving.push({
+            sx,
+            sy,
+            sw,
+            kind,
+            eye: m.eye,
+            delay: m.eye ? moving.length * 80 : dist * 230,
+          });
+        });
+        if (!moving.length) return;
+
+        const draw = (img, m, scale, alpha, turn) => {
+          if (scale <= 0 || alpha <= 0) return;
+          fxc.save();
+          fxc.globalAlpha = alpha;
+          fxc.translate(m.sx + m.sw / 2, m.sy + m.sw / 2);
+          fxc.rotate(turn);
+          fxc.scale(scale, scale);
+          fxc.drawImage(
+            img,
+            m.sx,
+            m.sy,
+            m.sw,
+            m.sw,
+            -m.sw / 2,
+            -m.sw / 2,
+            m.sw,
+            m.sw,
+          );
+          fxc.restore();
+        };
+        const t0 = performance.now();
+        qrWrap.classList.add("flying");
+        const step = (time) => {
+          fxc.clearRect(0, 0, S, S);
+          fxc.drawImage(base, 0, 0);
+          let done = true;
+          for (const m of moving) {
+            const t = Math.max(
+              0,
+              Math.min(1, (time - t0 - m.delay) / (m.eye ? 520 : 360)),
+            );
+            if (t < 1) done = false;
+            if (m.kind === "fade") {
+              if (old) draw(old, m, 1, 1 - ease(t), 0);
+              fxc.globalCompositeOperation = "lighter";
+              draw(canvas, m, 1, ease(t), 0);
+              fxc.globalCompositeOperation = "source-over";
+            } else if (m.kind === "morph" && !m.eye) {
+              if (t < 0.4) draw(old, m, 1 - 0.3 * ease(t / 0.4), 1, 0);
+              else
+                draw(canvas, m, 0.7 + 0.3 * overshoot((t - 0.4) / 0.6), 1, 0);
+            } else if (t < 0.4) {
+              if (old) draw(old, m, 1 - ease(t / 0.4), 1, m.eye ? t * 1.9 : 0);
+            } else {
+              const k = (t - 0.4) / 0.6;
+              draw(
+                canvas,
+                m,
+                overshoot(k),
+                Math.min(1, k * 3),
+                m.eye ? (k - 1) * 0.8 : 0,
+              );
+            }
+          }
+          if (done) qrWrap.classList.remove("flying");
+          else fxRaf = requestAnimationFrame(step);
+        };
+        step(t0);
+      }
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (
+            e.target.closest(
+              ".tile,.eye,.lc,.preset,.chip[data-type],#shuffle,#worlds button,#undo,#redo,#removeLogo,#fillRemove,#stopDel,#stopRev",
+            )
+          )
+            animateNext = true;
+        },
+        true,
+      );
+      document.addEventListener(
+        "change",
+        (e) => {
+          if (
+            e.target.matches(
+              "select,input[type=checkbox],input[type=radio],input[type=file]",
+            )
+          )
+            animateNext = true;
+        },
+        true,
+      );
+      document.addEventListener("input", () => (animateNext = false), true);
+
+      function partAt(e) {
+        const r = qrImg.getBoundingClientRect();
+        if (!current || !r.width) return null;
+        const T = current.n + MARGIN * 2;
+        const c = ((e.clientX - r.left) / r.width) * T - MARGIN,
+          y = ((e.clientY - r.top) / r.height) * T - MARGIN,
+          n = current.n;
+        if ((c < 8 && y < 8) || (c > n - 8 && y < 8) || (c < 8 && y > n - 8))
+          return ["paneEye", "Edit eyes"];
+        if (Math.abs(c - n / 2) < n * 0.17 && Math.abs(y - n / 2) < n * 0.17)
+          return ["paneLogo", state.logo ? "Adjust logo" : "Add logo"];
+        return ["paneShape", "Edit shape"];
+      }
+      qrWrap.addEventListener("click", (e) => {
+        const p = partAt(e);
+        if (p) openPane(p[0]);
+      });
+      qrWrap.addEventListener("pointermove", (e) => {
+        const p = e.pointerType === "mouse" && partAt(e),
+          tip = $("tip");
+        tip.hidden = !p;
+        if (p) {
+          tip.textContent = p[1];
+          tip.style.left = e.clientX + "px";
+          tip.style.top = e.clientY + "px";
+        }
+      });
+      qrWrap.addEventListener("pointerleave", () => ($("tip").hidden = true));
+
+      const stage = $("stage");
+      stage.addEventListener("pointermove", (e) => {
+        if (calm.matches || e.pointerType !== "mouse") return;
+        const r = stage.getBoundingClientRect();
+        $("tilt").style.transform =
+          `rotateY(${((e.clientX - r.left) / r.width - 0.5) * 10}deg) rotateX(${(0.5 - (e.clientY - r.top) / r.height) * 8}deg)`;
+      });
+      stage.addEventListener(
+        "pointerleave",
+        () => ($("tilt").style.transform = ""),
+      );
+
+      const DEFAULT_LINK = "https://bikin-qr.vercel.app/";
+      function content() {
+        return input.value.trim() ? input.value : DEFAULT_LINK;
+      }
+      function fitInput() {
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight, 72) + "px";
+      }
+      input.addEventListener("input", () => {
+        fitInput();
+        ripple();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          input.blur();
+        }
+      });
+      addEventListener("resize", fitInput);
+
+      const openers = [...document.querySelectorAll("[data-pane]")];
+      let opener = null;
+      const ORDER = [
+        "paneShape",
+        "paneEye",
+        "paneColor",
+        "paneLogo",
+        "paneSave",
+      ];
+      let current_pane = null,
+        paneToken = 0;
+      function moveBlob() {
+        const b = document.querySelector("#modes [aria-current=true]"),
+          blob = $("blob");
+        if (!b) return;
+        blob.style.width = b.offsetWidth + "px";
+        blob.style.height = b.offsetHeight + "px";
+        blob.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`;
+      }
+      function stagger(section, dir, wait) {
+        if (calm.matches) return;
+        [...section.children].forEach((el, i) =>
+          el.animate(
+            [
+              { opacity: 0, transform: `translateX(${dir * 22}px)` },
+              { opacity: 1, transform: "none" },
+            ],
+            {
+              duration: 360,
+              delay: wait + i * 40,
+              easing: "cubic-bezier(.2,.8,.2,1)",
+              fill: "backwards",
+            },
+          ),
+        );
+      }
+      async function openPane(id) {
+        const from = current_pane,
+          mine = ++paneToken;
+        current_pane = id;
+        openers.forEach((b) =>
+          b.setAttribute("aria-expanded", b.dataset.pane === id),
+        );
+        document
+          .querySelectorAll("#modes [data-go]")
+          .forEach((b) => b.setAttribute("aria-current", b.dataset.go === id));
+        document.body.classList.toggle("open", !!id);
+        if (!id) {
+          setTimeout(() => {
+            if (!current_pane) $("scroll").hidden = true;
+          }, 620);
+          return;
+        }
+        $("scroll").hidden = false;
+        const next = $(id),
+          dir = from && ORDER.indexOf(id) < ORDER.indexOf(from) ? -1 : 1;
+        moveBlob();
+        ripple();
+        const shown = [...document.querySelectorAll("#drawer section")].find(
+          (x) => !x.hidden,
+        );
+        if (from && from !== id && shown && shown !== next && !calm.matches) {
+          await shown.animate(
+            [
+              { opacity: 1, transform: "none" },
+              { opacity: 0, transform: `translateX(${-dir * 16}px)` },
+            ],
+            { duration: 130, easing: "ease-in" },
+          ).finished;
+          if (mine !== paneToken) return;
+          const wide = matchMedia("(min-width:821px)").matches;
+          const rest = wide
+            ? "ellipse(100% 140% at 100% 50%)"
+            : "ellipse(132% 100% at 50% 100%)";
+          const swell = wide
+            ? "ellipse(101.4% 148% at 100% 50%)"
+            : "ellipse(136% 101.5% at 50% 100%)";
+          $("drawer").animate(
+            [{ clipPath: rest }, { clipPath: swell }, { clipPath: rest }],
+            { duration: 520, easing: "ease-in-out" },
+          );
+        }
+        document
+          .querySelectorAll("#drawer section")
+          .forEach((x) => (x.hidden = x !== next));
+        $("scroll").scrollTop = 0;
+        void next.offsetWidth;
+        if (from !== id) stagger(next, dir, from ? 0 : 220);
+      }
+      document
+        .querySelectorAll("#modes [data-go]")
+        .forEach((b) =>
+          b.addEventListener("click", () => openPane(b.dataset.go)),
+        );
+      addEventListener("resize", moveBlob);
+      $("drawer").addEventListener("transitionend", moveBlob);
+      $("closeX").addEventListener("click", () => closePane());
+      document
+        .querySelectorAll("#modes [data-go]")
+        .forEach((b) =>
+          b.addEventListener(
+            "click",
+            () => $("picker") && ($("picker").hidden = true),
+          ),
+        );
+      openers.forEach((b) =>
+        b.addEventListener("click", () => {
+          opener = b;
+          openPane(
+            b.getAttribute("aria-expanded") === "true" ? null : b.dataset.pane,
+          );
+        }),
+      );
+      function closePane() {
+        openPane(null);
+        if (opener) opener.focus({ preventScroll: true });
+      }
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.body.classList.contains("open"))
+          closePane();
+      });
+      $("closeDrawer").addEventListener("click", closePane);
+      openPane(null);
+
+      [
+        ["auto", "Match style"],
+        ["square", "Square"],
+        ["rounded", "Rounded"],
+        ["circle", "Circle"],
+      ].forEach(([v, label]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "eye";
+        b.dataset.v = v;
+        b.innerHTML = `<svg viewBox="0 0 7 7" aria-hidden="true"><path fill-rule="evenodd" d="${eyePath(0, 0, v === "auto" ? "square" : v)}"/></svg>${label}`;
+        b.addEventListener("click", () => {
+          $("eyeSel").value = v;
+          syncSats();
+          schedule();
+        });
+        $("eyes").appendChild(b);
+      });
+
+      function syncSats() {
+        syncLogoColors();
+        syncSegments();
+        const style = state.style;
+        $("satShape").firstElementChild.innerHTML =
+          `<svg viewBox="0 0 7 7"><path d="${dataPath(SAMPLE, 7, style, 0.85, 0)}"/></svg>`;
+        let eye = $("eyeSel").value;
+        [...$("eyes").children].forEach((b) =>
+          b.classList.toggle("sel", b.dataset.v === eye),
+        );
+        if (eye === "auto")
+          eye =
+            { square: "square", rounded: "rounded", fluid: "rounded" }[style] ||
+            "circle";
+        $("satEye").firstElementChild.innerHTML =
+          `<svg viewBox="0 0 7 7"><path fill-rule="evenodd" d="${eyePath(0, 0, eye)}"/></svg>`;
+        $("satColor").querySelector("span").style.background =
+          state.type === "solid"
+            ? solidF.get()
+            : state.type === "image"
+              ? state.fill
+                ? `url("${state.fill.src}") center/cover`
+                : baseF.get()
+              : cssGrad(state.stops);
+        const logo = $("satLogo").firstElementChild;
+        if (state.logo) {
+          const im = new Image();
+          im.src = state.logo.src;
+          im.alt = "";
+          logo.replaceChildren(im);
+        } else logo.innerHTML = "<b>+</b>";
+      }
+
+      const WORLDS = [
+        {
+          n: "Electric",
+          bg: "#3b3bf5",
+          fg: "#ffffff",
+          deep: "#11115a",
+          pop: "#d4ff47",
+          qr: "#14146b",
+          qr2: "#3326c9",
+          ring: "#ffffff",
+          tail: "#d4ff47",
+        },
+        {
+          n: "Grape",
+          bg: "#6d1fa8",
+          fg: "#ffffff",
+          deep: "#2a0845",
+          pop: "#ff9ad5",
+          qr: "#35095c",
+          qr2: "#8a1679",
+          ring: "#ffffff",
+          tail: "#ff9ad5",
+        },
+        {
+          n: "Citrus",
+          bg: "#ff6a1a",
+          fg: "#2b0b00",
+          deep: "#3a1204",
+          pop: "#ffe45c",
+          qr: "#3a1204",
+          qr2: "#9c2a00",
+          ring: "#3a1204",
+          tail: "#ffe45c",
+        },
+        {
+          n: "Lagoon",
+          bg: "#06c7ac",
+          fg: "#032a26",
+          deep: "#043b36",
+          pop: "#fff36b",
+          qr: "#043b36",
+          qr2: "#075e8c",
+          ring: "#043b36",
+          tail: "#fff36b",
+        },
+        {
+          n: "Candy",
+          bg: "#ff8fc4",
+          fg: "#37062a",
+          deep: "#41093a",
+          pop: "#c9f7ff",
+          qr: "#41093a",
+          qr2: "#2a2fb0",
+          ring: "#41093a",
+          tail: "#2a2fb0",
+        },
+      ];
+      let world = 0,
+        qrFollows = true;
+      function paintIcon(w) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200"><rect width="1200" height="1200" rx="260" fill="${w.bg}"/><g transform="translate(150 150)"><g fill="${w.ring}"><path d="M708 0C847.176 0 960 112.824 960 252V556.67C960 569.555 949.555 580 936.67 580H795.83C782.945 580 772.5 569.555 772.5 556.67V269.4C772.5 224.168 735.832 187.5 690.6 187.5H269.4C224.168 187.5 187.5 224.168 187.5 269.4V690.6C187.5 735.832 224.168 772.5 269.4 772.5H556.67C569.555 772.5 580 782.945 580 795.83V936.67C580 949.555 569.555 960 556.67 960H252C112.824 960 0 847.176 0 708V252C0 112.824 112.824 0 252 0H708Z"/><rect x="382.5" y="382.5" width="195" height="195" rx="27.3"/></g><path fill="${w.tail}" d="M832 960C692.824 960 580 847.176 580 708V603.33C580 590.445 590.445 580 603.33 580H749.17C762.055 580 772.5 590.445 772.5 603.33V684.188C772.5 730.199 809.801 767.5 855.812 767.5H936.67C949.555 767.5 960 777.945 960 790.83V936.67C960 949.555 949.555 960 936.67 960H832Z"/></g></svg>`;
+        document.documentElement.style.setProperty("--logo-ring", w.ring);
+        document.documentElement.style.setProperty("--logo-tail", w.tail);
+        const old = document.querySelector("link[rel=icon]"),
+          link = document.createElement("link");
+        link.rel = "icon";
+        link.type = "image/svg+xml";
+        link.href = "data:image/svg+xml," + encodeURIComponent(svg);
+        old.replaceWith(link);
+      }
+      function setWorld(i) {
+        world = i;
+        const w = WORLDS[i];
+        ["bg", "fg", "deep", "pop"].forEach((k) =>
+          document.documentElement.style.setProperty("--" + k, w[k]),
+        );
+        document.querySelector("meta[name=theme-color]").content = w.bg;
+        paintIcon(w);
+        ripple();
+        [...$("worlds").children].forEach((b, k) =>
+          b.setAttribute("aria-pressed", k === i),
+        );
+        if (qrFollows) solidF.set(w.qr);
+        schedule();
+      }
+      WORLDS.forEach((w, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.title = w.n;
+        b.setAttribute("aria-label", "Color theme " + w.n);
+        b.style.background = `conic-gradient(${w.bg} 0 55%, ${w.pop} 0 80%, ${w.deep} 0)`;
+        b.addEventListener("click", () => setWorld(i));
+        $("worlds").appendChild(b);
+      });
+      ["solidField", "panelGrad", "panelImage", "fillChips"].forEach((id) =>
+        ["input", "click", "change"].forEach((ev) =>
+          $(id).addEventListener(ev, () => (qrFollows = false)),
+        ),
+      );
+
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      $("shuffle").addEventListener("click", () => {
+        const i = pick(WORLDS.map((_, k) => k).filter((k) => k !== world)),
+          w = WORLDS[i];
+        const tiles = [...$("tiles").children];
+        pick(tiles.filter((t) => !t.classList.contains("sel"))).click();
+        $("eyeSel").value = pick(["auto", "square", "rounded", "circle"]);
+        $("eyeSep").checked = false;
+        $("eyeField").style.display = "none";
+        $("bgSel").value = "none";
+        $("bgField").style.display = "none";
+        $("fillOp").value = 100;
+        const type = pick(["solid", "linear", "radial", "conic"]);
+        document.querySelector(`#fillChips [data-type=${type}]`).click();
+        state.stops = [
+          { pos: 0, color: w.qr },
+          { pos: 100, color: w.qr2 },
+        ];
+        state.sel = 0;
+        buildHandles();
+        syncStopControls();
+        $("gAngle").value = Math.floor(Math.random() * 360);
+        qrFollows = true;
+        setWorld(i);
+      });
+
+      const field = $("field"),
+        fc = field.getContext("2d");
+      let mx = -999,
+        my = -999,
+        wave = -1e9;
+      function ripple() {
+        wave = performance.now();
+      }
+      function sizeField() {
+        field.width = innerWidth;
+        field.height = innerHeight;
+        if (calm.matches) drawField(0);
+      }
+      function drawField(now) {
+        const W = field.width,
+          H = field.height,
+          gap = 34,
+          r = qrWrap.getBoundingClientRect();
+        const cx = r.left + r.width / 2,
+          cy = r.top + r.height / 2,
+          age = (now - wave) / 1000;
+        fc.clearRect(0, 0, W, H);
+        fc.fillStyle = getComputedStyle(document.body).color;
+        for (let y = gap / 2; y < H; y += gap)
+          for (let x = gap / 2; x < W; x += gap) {
+            const near = Math.max(0, 1 - Math.hypot(x - mx, y - my) / 150);
+            const ring =
+              age < 1.4
+                ? Math.max(
+                    0,
+                    1 - Math.abs(Math.hypot(x - cx, y - cy) - age * 900) / 90,
+                  ) *
+                  (1 - age / 1.4)
+                : 0;
+            const idle = calm.matches
+              ? 0
+              : (Math.sin(x / 130 + now / 1400) +
+                  Math.cos(y / 110 - now / 1900)) /
+                2;
+            const s = 3 + idle * 1.2 + near * 9 + ring * 5;
+            fc.globalAlpha = 0.12 + near * 0.28 + ring * 0.18;
+            fc.fillRect(x - s / 2, y - s / 2, s, s);
+          }
+      }
+      function loopField(now) {
+        drawField(now);
+        requestAnimationFrame(loopField);
+      }
+      addEventListener("pointermove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+      });
+      addEventListener("resize", sizeField);
+      sizeField();
+      if (!calm.matches) requestAnimationFrame(loopField);
+      ["tiles", "eyes", "presets"].forEach((id) =>
+        $(id).addEventListener("click", ripple),
+      );
+
+      const KEY = "bikinqr.design.v1";
+      const FIELD_IDS = [
+        "inputText",
+        "dotSize",
+        "eyeSel",
+        "gAngle",
+        "gCx",
+        "gCy",
+        "gRad",
+        "gDia",
+        "iFit",
+        "iZoom",
+        "iOx",
+        "iOy",
+        "iDark",
+        "fillOp",
+        "bgSel",
+        "logoSize",
+        "padSize",
+        "pngSize",
+      ];
+      const COLORS = { solid: solidF, base: baseF, eye: eyeF, bg: bgF };
+      const DEFAULTS = {};
+      let history = [],
+        future = [],
+        restoring = false,
+        saveTimer = 0;
+
+      function snapshot() {
+        return {
+          fields: Object.fromEntries(FIELD_IDS.map((id) => [id, $(id).value])),
+          colors: Object.fromEntries(
+            Object.entries(COLORS).map(([k, f]) => [k, f.get()]),
+          ),
+          style: state.style,
+          type: state.type,
+          stops: state.stops.map((s) => ({ ...s })),
+          eyeOwn: $("eyeSep").checked,
+          mask: document.querySelector("input[name=maskMode]:checked").value,
+          preview: document.querySelector("#pvTools .sel").dataset.bg,
+          world,
+          qrFollows,
+          logo: state.logo,
+          fill: state.fill,
+        };
+      }
+      const signature = (s) =>
+        JSON.stringify(s, (k, v) =>
+          (k === "logo" || k === "fill") && v
+            ? v.src.length + v.src.slice(-40)
+            : v,
+        );
+      function restore(s) {
+        restoring = true;
+        Object.entries(s.fields || {}).forEach(([id, v]) => {
+          if (FIELD_IDS.includes(id)) $(id).value = v;
+        });
+        Object.entries(s.colors || {}).forEach(
+          ([k, v]) => COLORS[k] && normHex(v) && COLORS[k].set(v),
+        );
+        state.style = s.style;
+        state.type = s.type;
+        state.stops = s.stops.map((x) => ({ ...x }));
+        state.sel = 0;
+        state.logo = s.logo || null;
+        state.fill = s.fill || null;
+        [...$("tiles").children].forEach((t, i) =>
+          t.classList.toggle("sel", STYLES[i].id === s.style),
+        );
+        $("dotRow").style.display = ["dot", "hdots", "vdots"].includes(s.style)
+          ? "flex"
+          : "none";
+        document
+          .querySelectorAll("#fillChips .chip")
+          .forEach((c) => c.classList.toggle("sel", c.dataset.type === s.type));
+        $("eyeSep").checked = s.eyeOwn;
+        $("eyeField").style.display = s.eyeOwn ? "inline-flex" : "none";
+        $("bgField").style.display =
+          $("bgSel").value === "color" ? "inline-flex" : "none";
+        document.querySelector(
+          `input[name=maskMode][value=${s.mask === "box" ? "box" : "shape"}]`,
+        ).checked = true;
+        document.querySelector(`#pvTools [data-bg=${s.preview}]`)?.click();
+        $("logoOpts").style.display = state.logo ? "block" : "none";
+        $("removeLogo").style.display = state.logo ? "inline-block" : "none";
+        $("fillThumb").style.display = state.fill ? "block" : "none";
+        $("fillRemove").style.display = state.fill ? "inline-block" : "none";
+        if (state.fill) $("fillThumb").src = state.fill.src;
+        syncPanels();
+        buildHandles();
+        syncStopControls();
+        syncLabels();
+        fitInput();
+        qrFollows = false;
+        setWorld(WORLDS[s.world] ? s.world : 0);
+        qrFollows = s.qrFollows;
+        restoring = false;
+      }
+      function syncHistoryButtons() {
+        $("undo").disabled = history.length < 2;
+        $("redo").disabled = !future.length;
+      }
+      function store(s) {
+        const slim = (im) =>
+          im && im.src.length < 1500000
+            ? { src: im.src, w: im.w, h: im.h }
+            : null;
+        try {
+          localStorage.setItem(
+            KEY,
+            JSON.stringify({ ...s, logo: slim(s.logo), fill: slim(s.fill) }),
+          );
+        } catch (e) {}
+      }
+      function record() {
+        if (restoring) return;
+        const s = snapshot(),
+          sig = signature(s);
+        if (history.length && history[history.length - 1].sig === sig) return;
+        history.push({ s, sig });
+        future = [];
+        if (history.length > 60) history.shift();
+        store(s);
+        syncHistoryButtons();
+      }
+      function scheduleRecord() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(record, 450);
+      }
+      function travel(from, to) {
+        clearTimeout(saveTimer);
+        record();
+        if (from === history) {
+          if (history.length < 2) return;
+          future.push(history.pop());
+        } else {
+          if (!future.length) return;
+          history.push(future.pop());
+        }
+        const s = history[history.length - 1].s;
+        animateNext = true;
+        restore(s);
+        store(s);
+        syncHistoryButtons();
+      }
+      function undo() {
+        travel(history, future);
+      }
+      function redo() {
+        clearTimeout(saveTimer);
+        if (!future.length) return;
+        history.push(future.pop());
+        const s = history[history.length - 1].s;
+        animateNext = true;
+        restore(s);
+        store(s);
+        syncHistoryButtons();
+      }
+      $("undo").addEventListener("click", undo);
+      $("redo").addEventListener("click", redo);
+      $("reset").addEventListener("click", () => {
+        animateNext = true;
+        restore(DEFAULTS.s);
+        schedule();
+        record();
+        flash("Design reset. Undo brings it back.");
+      });
+
+      async function readStored(im) {
+        if (!im || !/^data:image\//.test(im.src)) return null;
+        const img = new Image();
+        img.src = im.src;
+        try {
+          await img.decode();
+        } catch (e) {
+          return null;
+        }
+        return { img, src: im.src, w: im.w, h: im.h };
+      }
+      async function boot() {
+        DEFAULTS.s = snapshot();
+        try {
+          const s = JSON.parse(localStorage.getItem(KEY));
+          if (s && s.fields && s.stops) {
+            if (s.fields.inputText === DEFAULT_LINK) s.fields.inputText = "";
+            s.logo = await readStored(s.logo);
+            s.fill = await readStored(s.fill);
+            if (s.fill) s.fill.samples = sampleImage(s.fill.img);
+            restore(s);
+          }
+        } catch (e) {
+          restore(DEFAULTS.s);
+        }
+        record();
+        ["click", "input", "change", "pointerup"].forEach((ev) =>
+          document.addEventListener(ev, (e) => {
+            if (!e.target.closest("#undo,#redo,#reset")) scheduleRecord();
+          }),
+        );
+      }
+
+      addEventListener("keydown", (e) => {
+        if (
+          !(e.ctrlKey || e.metaKey) ||
+          e.target.matches("textarea,input[type=text],input[type=number]")
+        )
+          return;
+        const k = e.key.toLowerCase();
+        if (k === "z") {
+          e.preventDefault();
+          e.shiftKey ? redo() : undo();
+        } else if (k === "y") {
+          e.preventDefault();
+          redo();
+        }
+      });
+
+      async function useAsLogo(file) {
+        if (!file || !file.type.startsWith("image/")) return;
+        try {
+          animateNext = true;
+          state.logo = await loadImageFile(file, 800);
+          $("logoOpts").style.display = "block";
+          $("removeLogo").style.display = "inline-block";
+          schedule();
+          scheduleRecord();
+          openPane("paneLogo");
+        } catch (e) {
+          flash("That image could not be read.");
+        }
+      }
+      addEventListener("dragover", (e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          document.body.classList.add("dropping");
+        }
+      });
+      addEventListener("dragleave", (e) => {
+        if (!e.relatedTarget) document.body.classList.remove("dropping");
+      });
+      addEventListener("drop", (e) => {
+        e.preventDefault();
+        document.body.classList.remove("dropping");
+        useAsLogo(e.dataTransfer.files[0]);
+      });
+      addEventListener("paste", (e) => {
+        const file = [...e.clipboardData.files].find((f) =>
+          f.type.startsWith("image/"),
+        );
+        if (file) {
+          e.preventDefault();
+          useAsLogo(file);
+        }
+      });
+      function fileName(ext) {
+        const slug = content()
+          .replace(/^https?:\/\/(www\.)?/i, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .slice(0, 40)
+          .replace(/^-+|-+$/g, "");
+        return `qr-${slug || "code"}.${ext}`;
+      }
+
+      buildHandles();
+      syncStopControls();
+      syncPanels();
+      syncLabels();
+      /* ---- pill groups instead of native dropdowns ---- */
+      const segments = [];
+      function segment(id, labels) {
+        const select = $(id),
+          group = document.createElement("div");
+        group.className = "seg";
+        group.setAttribute("role", "group");
+        group.setAttribute(
+          "aria-label",
+          select.labels[0] ? select.labels[0].textContent : id,
+        );
+        [...select.options].forEach((o, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = labels ? labels[i] : o.textContent;
+          b.dataset.v = o.value;
+          b.addEventListener("click", () => {
+            select.value = o.value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            syncSegments();
+          });
+          group.appendChild(b);
+        });
+        select.hidden = true;
+        select.after(group);
+        segments.push({ select, group });
+      }
+      function syncSegments() {
+        segments.forEach(({ select, group }) =>
+          [...group.children].forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.v === select.value),
+          ),
+        );
+      }
+      segment("bgSel", ["None", "Color"]);
+      segment("iFit");
+      segment("pngSize", ["512", "1024", "2048", "4096"]);
+      syncSegments();
+
+      /* ---- own color picker ---- */
+      const picker = $("picker"),
+        svBox = $("sv"),
+        svDot = $("svDot"),
+        hueIn = $("hue"),
+        hexIn = $("pickHex");
+      let pickTarget = null,
+        hsv = [0, 0, 0];
+      function toHsv(hex) {
+        const [r, g, b] = hex2rgb(hex).map((v) => v / 255),
+          max = Math.max(r, g, b),
+          d = max - Math.min(r, g, b);
+        const h = !d
+          ? 0
+          : max === r
+            ? ((g - b) / d + 6) % 6
+            : max === g
+              ? (b - r) / d + 2
+              : (r - g) / d + 4;
+        return [h * 60, max ? d / max : 0, max];
+      }
+      function fromHsv([h, s, v]) {
+        const f = (n) => {
+          const k = (n + h / 60) % 6;
+          return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255;
+        };
+        return rgb2hex([f(5), f(3), f(1)]);
+      }
+      function paintPicker(keepHex) {
+        const hex = fromHsv(hsv);
+        svBox.style.setProperty("--h", hsv[0]);
+        svDot.style.left = hsv[1] * 100 + "%";
+        svDot.style.top = (1 - hsv[2]) * 100 + "%";
+        svDot.style.background = hex;
+        svBox.setAttribute("aria-valuetext", hex);
+        hueIn.value = hsv[0];
+        if (!keepHex) hexIn.value = hex.toUpperCase();
+      }
+      function sendColor() {
+        pickTarget.value = fromHsv(hsv);
+        pickTarget.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      function setPicked(hex, keepHex) {
+        hsv = toHsv(hex);
+        paintPicker(keepHex);
+        sendColor();
+      }
+      function closePicker(refocus) {
+        if (!pickTarget) return;
+        picker.hidden = true;
+        if (refocus) pickTarget.focus({ preventScroll: true });
+        pickTarget = null;
+      }
+      function openPicker(input) {
+        pickTarget = input;
+        hsv = toHsv(input.value);
+        const swatches = $("swatches"),
+          w = WORLDS[world];
+        const own = state.logo ? logoPalette(state.logo.img).map(rgb2hex) : [];
+        swatches.replaceChildren(
+          ...[...new Set([...own, w.qr, w.qr2, "#000000", "#ffffff"])]
+            .slice(0, 8)
+            .map((c) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.style.background = c;
+              b.title = c.toUpperCase();
+              b.setAttribute("aria-label", "Use " + c);
+              b.addEventListener("click", () => setPicked(c));
+              return b;
+            }),
+        );
+        picker.hidden = false;
+        paintPicker();
+        const r = input.getBoundingClientRect(),
+          h = picker.offsetHeight,
+          wide = picker.offsetWidth;
+        picker.style.left =
+          Math.max(10, Math.min(innerWidth - wide - 10, r.left)) + "px";
+        picker.style.top =
+          Math.max(
+            10,
+            r.bottom + h + 10 < innerHeight ? r.bottom + 10 : r.top - h - 10,
+          ) + "px";
+        svBox.focus({ preventScroll: true });
+      }
+      document.addEventListener("click", (e) => {
+        if (e.target.matches("input[type=color]")) {
+          e.preventDefault();
+          openPicker(e.target);
+        }
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (!picker.contains(e.target) && e.target !== pickTarget)
+          closePicker();
+      });
+      addEventListener(
+        "keydown",
+        (e) => {
+          if (e.key === "Escape" && pickTarget) {
+            e.stopImmediatePropagation();
+            closePicker(true);
+          }
+        },
+        true,
+      );
+      addEventListener("resize", () => closePicker());
+      $("scroll").addEventListener("scroll", () => closePicker(), {
+        passive: true,
+      });
+      function dragSv(e) {
+        const r = svBox.getBoundingClientRect();
+        hsv[1] = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        hsv[2] = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+        paintPicker();
+        sendColor();
+      }
+      svBox.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        svBox.setPointerCapture(e.pointerId);
+        svBox.focus();
+        dragSv(e);
+      });
+      svBox.addEventListener("pointermove", (e) => {
+        if (svBox.hasPointerCapture(e.pointerId)) dragSv(e);
+      });
+      svBox.addEventListener("keydown", (e) => {
+        const step = {
+          ArrowLeft: [-0.03, 0],
+          ArrowRight: [0.03, 0],
+          ArrowUp: [0, 0.03],
+          ArrowDown: [0, -0.03],
+        }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        hsv[1] = Math.max(0, Math.min(1, hsv[1] + step[0]));
+        hsv[2] = Math.max(0, Math.min(1, hsv[2] + step[1]));
+        paintPicker();
+        sendColor();
+      });
+      hueIn.addEventListener("input", () => {
+        hsv[0] = +hueIn.value;
+        paintPicker();
+        sendColor();
+      });
+      hexIn.addEventListener("input", () => {
+        const h = normHex(hexIn.value);
+        if (h) setPicked(h, true);
+      });
+      $("pickDone").addEventListener("click", () => closePicker(true));
+
+      if (typeof QRCode === "undefined")
+        showMessage(
+          "The QR engine did not load. Check your connection and reload.",
+          true,
+        );
+      setWorld(0);
+      fitInput();
+      syncSats();
+      boot().then(() => {
+        animateNext = true;
+        schedule();
+      });
+    </script>
+  </body>
 </html>
