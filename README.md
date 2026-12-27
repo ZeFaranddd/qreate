@@ -2,103 +2,85 @@
 
 Your link, your style, ready to scan.
 
-QReate adalah aplikasi web untuk membuat QR code dengan bentuk, warna, dan logo sesuai keinginan. Seluruh proses pembuatan QR berjalan di browser, tanpa akun dan tanpa server.
+QReate is a free QR code maker that lets you design codes with your own shapes, colors, and logo. It runs in your browser, with no account needed.
 
-Situs: https://bikin-qr.vercel.app/
+**Try it:** https://make-qreate.vercel.app/
 
-## Fitur
+## Getting started
 
-### Isi QR
+1. Type or paste a link or any text into the field. The preview updates as you type.
+2. Style your code with **Shape**, **Eyes**, **Color**, and **Logo**. You can also click a part of the QR code to edit it.
+3. Scan the preview with your phone to make sure it works.
+4. Select **Download PNG**, or open **Export** for more options.
 
-- Menerima link atau teks apa saja, termasuk emoji dan aksara non-Latin.
-- Selama kolom isian kosong, QR mengarah ke https://bikin-qr.vercel.app/ dan kolom ditandai "Default".
-- Memakai tingkat koreksi kesalahan H (tertinggi), dengan kapasitas maksimal 1.273 byte.
+While the field is empty, the code points to https://make-qreate.vercel.app/ and the field is marked "Default". Replace it with your own content before downloading.
 
-### Bentuk
+## Features
 
-- Enam gaya modul: Square, Rounded, Dots, Rows, Columns, dan Liquid.
-- Ukuran titik dapat diatur untuk gaya Dots, Rows, dan Columns.
-- Bentuk mata: mengikuti gaya, kotak, membulat, atau bulat.
-- Warna mata dapat dibedakan dari warna modul.
+### Shape and eyes
 
-### Warna
+- Six module styles: Square, Rounded, Dots, Rows, Columns, and Liquid.
+- Adjustable dot size for Dots, Rows, and Columns.
+- Eye shapes: match the module style, square, rounded, or circle.
+- A separate color for the eyes, if you want one.
 
-- Isian solid, gradasi linear, radial, angular, diamond, atau gambar.
-- Editor gradasi dengan titik warna yang dapat ditambah, digeser, dibalik, dan dihapus, serta delapan preset.
-- Color picker bawaan aplikasi dengan pilihan cepat dari warna logo dan tema.
-- Pengaturan opasitas dan warna latar belakang. Latar bawaan transparan.
-- Pratinjau di atas permukaan putih, transparan, atau gelap.
+### Color
+
+- Solid, linear, radial, angular, diamond, or image fills.
+- Gradient editor with color stops you can add, move, reverse, and remove, plus ready-made presets.
+- Built-in color picker with quick picks from your logo and the page theme.
+- Opacity control and an optional background color. The background is transparent by default.
+- Preview your code on white, transparent, or dark surfaces.
 
 ### Logo
 
-- Unggah, seret, atau tempel (paste) gambar untuk diletakkan di tengah QR.
-- Area di sekitar logo dikosongkan mengikuti bentuk gambar atau berbentuk kotak.
-- Ukuran logo dan jarak di sekitarnya dapat diatur.
-- Warna dari logo: aplikasi mengambil warna dominan logo dan menawarkannya sebagai isian Solid, Linear, Radial, Angular, atau mata beraksen. Warna yang terlalu terang digelapkan agar tetap dapat dipindai.
+- Upload, drag and drop, or paste an image to place it in the center.
+- The space around the logo can follow its shape or stay boxed.
+- Adjustable logo size and padding.
+- **Colors from your logo:** apply your logo's colors to the code as a solid color, a gradient, or accent eyes. Colors that are too light are darkened to help scanning.
 
-### Bantuan pemindaian
+### Export
 
-- Status "scan-ready", "test scan first", atau "hard to scan" berdasarkan kontras warna dan luas area logo.
-- Peringatan saat QR transparan berwarna gelap dipratinjau di latar gelap.
+- PNG at 512, 1024, 2048, or 4096 px.
+- SVG.
+- Copy the image to your clipboard.
 
-Status tersebut hanya perkiraan. Selalu pindai hasil akhir dengan ponsel sebelum dicetak atau dibagikan.
+### Extras
 
-### Ekspor
+- Five page themes. The QReate logo and tab icon change color to match.
+- **Shuffle** rolls the dice and gives you a new combination of style and colors.
+- Undo, redo, and reset.
+- Your design is saved automatically in the same browser.
+- Works on both desktop and mobile.
 
-- Unduh PNG berukuran 512, 1024, 2048, atau 4096 px.
-- Unduh SVG.
-- Salin gambar ke clipboard.
-- Nama berkas mengikuti isi QR.
+## Keyboard shortcuts
 
-### Tampilan dan kemudahan pakai
+| Keys                                  | Action                          |
+| ------------------------------------- | ------------------------------- |
+| Ctrl/Cmd + Z                          | Undo                            |
+| Ctrl/Cmd + Shift + Z, or Ctrl/Cmd + Y | Redo                            |
+| Esc                                   | Close the color picker or panel |
 
-- Klik langsung bagian QR (mata, tengah, atau modul) untuk membuka pengaturannya.
-- Lima tema warna halaman. Logo QReate dan ikon tab ikut berubah warna.
-- Tombol Shuffle untuk mencoba kombinasi gaya dan warna secara acak.
-- Undo, Redo, dan Reset design.
-- Desain tersimpan otomatis di browser yang sama.
-- Animasi hanya pada bagian QR yang berubah, dan dimatikan bila perangkat memakai pengaturan "reduce motion".
-- Menyesuaikan layar desktop dan ponsel.
+Undo and redo shortcuts are inactive while you are typing in a text field.
 
-## Pintasan keyboard
+## Tips for a code that scans
 
-| Tombol                                  | Fungsi                          |
-| --------------------------------------- | ------------------------------- |
-| Ctrl/Cmd + Z                            | Undo                            |
-| Ctrl/Cmd + Shift + Z, atau Ctrl/Cmd + Y | Redo                            |
-| Esc                                     | Menutup color picker atau panel |
+- Keep strong contrast between the code and its background. Dark on light works best.
+- Keep the logo reasonably small.
+- Shorter content produces a simpler code that is easier to scan.
+- A transparent code with dark colors will be hard to read on a dark surface.
+- Always test the final file on a real phone before printing or sharing it.
 
-Pintasan Undo dan Redo tidak aktif saat kursor berada di kolom teks.
+The scan status under the preview ("scan-ready", "test scan first", or "hard to scan") is an estimate, not a guarantee.
 
-## Susunan berkas
+## Limits
 
-| Berkas       | Isi                                               |
-| ------------ | ------------------------------------------------- |
-| `index.html` | Seluruh aplikasi: HTML, CSS, dan JavaScript       |
-| `og.png`     | Gambar pratinjau saat link dibagikan (1200 x 630) |
-| `README.md`  | Dokumentasi proyek                                |
+A code can hold up to 1,273 bytes of text. Emoji and non-Latin characters take up more than one byte each.
 
-## Menjalankan secara lokal
+## Privacy
 
-Buka `index.html` di browser. Tidak perlu instalasi atau proses build. Koneksi internet diperlukan untuk memuat library QR dan font.
+Your text and images are processed on your device and are not uploaded by QReate. Your design is stored in your browser's local storage, and you can clear it by removing the site data. The page loads its QR library from cdnjs and its fonts from Google Fonts.
 
-## Deploy ke Vercel
+## Requirements
 
-1. Letakkan `index.html` dan `og.png` di folder utama proyek.
-2. Deploy sebagai situs statis, tanpa build command.
-3. Jika domainnya berbeda, ubah alamat `bikin-qr.vercel.app` di `index.html` (tag canonical, Open Graph, dan konstanta `DEFAULT_LINK`).
-
-## Teknologi
-
-- HTML, CSS, dan JavaScript tanpa framework.
-- [qrcodejs](https://github.com/davidshimjs/qrcodejs) 1.0.0 dari cdnjs untuk menyusun matriks QR.
-- Font Unbounded dan Onest dari Google Fonts.
-- Canvas dan SVG untuk menggambar serta mengekspor QR.
-
-## Privasi
-
-Isi QR dan gambar yang dipilih diproses di perangkat pengguna dan tidak diunggah oleh aplikasi. Desain disimpan di `localStorage` browser. Browser tetap mengambil library dari cdnjs dan font dari Google Fonts.
-
-## Kompatibilitas
-
-Memerlukan browser modern dengan JavaScript aktif. Fitur salin gambar bergantung pada dukungan clipboard di browser.
+A modern browser with JavaScript enabled. Copying the image to the clipboard depends on your browser's support.
