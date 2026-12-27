@@ -36,6 +36,7 @@ While the field is empty, the code points to https://make-qreate.vercel.app/ and
 
 - Upload, drag and drop, or paste an image to place it in the center.
 - The space around the logo can follow its shape or stay boxed.
+- When following the shape, choose whether the QR pattern stays out of the logo or may fill its gaps.
 - Adjustable logo size and padding.
 - **Colors from your logo:** apply your logo's colors to the code as a solid color, a gradient, or accent eyes. Colors that are too light are darkened to help scanning.
 
