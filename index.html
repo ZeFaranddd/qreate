@@ -746,14 +746,120 @@ function clipContent(p, T, x0, S) {
     (im.dark > 0 ? `<rect width="${T}" height="${T}" fill="#000" fill-opacity="${f(im.dark)}"/>` : '');
 }
 
+// Lean geometry for SVG export: one outline per connected blob, anchors only where the
+// shape turns, and Bezier circles with four anchors (the same as a Figma ellipse).
+const KAPPA = 0.5523;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const pt = p => `${f(p[0])} ${f(p[1])}`;
+
+// segments: [end] for a straight line, [c1, c2, end] for a curve
+function toPath(start, segs) {
+  let d = 'M' + pt(start), at = start;
+  segs.forEach((s, i) => {
+    const end = s[s.length - 1];
+    if (s.length === 3) d += 'C' + s.map(pt).join(' ');
+    else if (Math.abs(end[0] - at[0]) < 1e-6 && Math.abs(end[1] - at[1]) < 1e-6) return;
+    else if (i === segs.length - 1 && pt(end) === pt(start)) return;   // Z draws it
+    else d += Math.abs(end[1] - at[1]) < 1e-6 ? 'H' + f(end[0]) : Math.abs(end[0] - at[0]) < 1e-6 ? 'V' + f(end[1]) : 'L' + pt(end);
+    at = end;
+  });
+  return d + 'Z';
+}
+
+// Rounded box; r = half the side gives a circle or a capsule. reverse turns it into a hole.
+function cleanBox(x, y, w, h, r, reverse) {
+  if (reverse) [x, y, w, h] = [y, x, h, w];
+  const P = (u, v) => reverse ? [v, u] : [u, v], x1 = x + w, y1 = y + h, k = r * (1 - KAPPA);
+  if (!r) return toPath(P(x, y), [[P(x1, y)], [P(x1, y1)], [P(x, y1)]]);
+  return toPath(P(x + r, y), [
+    [P(x1 - r, y)], [P(x1 - k, y), P(x1, y + k), P(x1, y + r)],
+    [P(x1, y1 - r)], [P(x1, y1 - k), P(x1 - k, y1), P(x1 - r, y1)],
+    [P(x + r, y1)], [P(x + k, y1), P(x, y1 - k), P(x, y1 - r)],
+    [P(x, y + r)], [P(x, y + k), P(x + k, y), P(x + r, y)]
+  ]);
+}
+
+// Trace the outlines of the filled cells and round the corners where the style asks for it.
+function cleanBlobs(g, n, convex, concave, o) {
+  const has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && g[r][c];
+  const edges = new Map();
+  const add = (x, y, dir) => { const key = x + ',' + y; edges.set(key, (edges.get(key) || []).concat(dir)); };
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!has(r, c)) continue;
+    if (!has(r - 1, c)) add(c, r, 0);
+    if (!has(r, c + 1)) add(c + 1, r, 1);
+    if (!has(r + 1, c)) add(c + 1, r + 1, 2);
+    if (!has(r, c - 1)) add(c, r + 1, 3);
+  }
+  let d = '';
+  for (const [key, list] of edges) {
+    while (list.length) {
+      let [x, y] = key.split(',').map(Number), dir = list.pop();
+      const x0 = x, y0 = y, first = dir, corners = [];
+      for (;;) {
+        x += DIRS[dir][0]; y += DIRS[dir][1];
+        if (x === x0 && y === y0) {
+          // close the loop, unless another blob only touches this corner
+          const open = edges.get(x + ',' + y);
+          if (!open.includes((dir + 1) % 4)) { if (first !== dir) corners.push({ x, y, a: dir, b: first }); break; }
+        }
+        const open = edges.get(x + ',' + y);
+        const next = [(dir + 1) % 4, dir, (dir + 3) % 4].find(t => open.includes(t));
+        open.splice(open.indexOf(next), 1);
+        if (next !== dir) corners.push({ x, y, a: dir, b: next });
+        dir = next;
+      }
+      const shaped = corners.map(k => {
+        const r = k.b === (k.a + 1) % 4 ? convex : concave, A = DIRS[k.a], B = DIRS[k.b], X = o + k.x, Y = o + k.y;
+        const from = [X - A[0] * r, Y - A[1] * r], to = [X + B[0] * r, Y + B[1] * r];
+        return { from, to, r, c1: [from[0] + A[0] * r * KAPPA, from[1] + A[1] * r * KAPPA], c2: [to[0] - B[0] * r * KAPPA, to[1] - B[1] * r * KAPPA] };
+      });
+      const segs = [];
+      for (let i = 1; i <= shaped.length; i++) {
+        const k = shaped[i % shaped.length];
+        segs.push([k.from]);
+        if (k.r) segs.push([k.c1, k.c2, k.to]);
+      }
+      d += toPath(shaped[0].to, segs);
+    }
+  }
+  return d;
+}
+
+function cleanData(g, n, style, ds, o) {
+  if (style === 'square') return cleanBlobs(g, n, 0, 0, o);
+  if (style === 'rounded') return cleanBlobs(g, n, 0.35, 0, o);
+  if (style === 'fluid') return cleanBlobs(g, n, 0.5, 0.5, o);
+  const has = (r, c) => r >= 0 && c >= 0 && r < n && c < n && g[r][c];
+  const gap = (1 - ds) / 2, across = style !== 'vdots', along = style !== 'dot';
+  let d = '';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const at = k => across ? has(i, k) : has(k, i);
+    if (!at(j)) continue;
+    let end = j + 1;
+    while (along && at(end)) end++;
+    const len = end - j - 2 * gap;
+    d += across ? cleanBox(o + j + gap, o + i + gap, len, ds, ds / 2)
+                          : cleanBox(o + i + gap, o + j + gap, ds, len, ds / 2);
+    j = end - 1;
+  }
+  return d;
+}
+
+function cleanEye(x, y, type) {
+  const r = type === 'circle' ? [3.5, 2.5, 1.5] : type === 'rounded' ? [2.2, 1.2, 1] : [0, 0, 0];
+  return cleanBox(x, y, 7, 7, r[0]) + cleanBox(x + 1, y + 1, 5, 5, r[1], true) + cleanBox(x + 2, y + 2, 3, 3, r[2]);
+}
+
 function composeSvg(o) {
   const { n, g, style, ds, paint: p, uid } = o;
   const T = n + MARGIN * 2;
   const size = T * Math.max(1, Math.floor(EXPORT / T));
   const x0 = MARGIN, S = n;
 
-  const d = dataPath(g, n, style, ds, MARGIN);
-  const eyeD = eyePath(MARGIN, MARGIN, o.eye) + eyePath(MARGIN + n - 7, MARGIN, o.eye) + eyePath(MARGIN, MARGIN + n - 7, o.eye);
+  const d = (o.clean ? cleanData : dataPath)(g, n, style, ds, MARGIN);
+  const eye = o.clean ? cleanEye : eyePath;
+  const eyeD = eye(MARGIN, MARGIN, o.eye) + eye(MARGIN + n - 7, MARGIN, o.eye) + eye(MARGIN, MARGIN + n - 7, o.eye);
   const eyeOwn = !!o.eyeColor;
   const op = o.opacity;
 
@@ -780,8 +886,11 @@ function composeSvg(o) {
       fill = p.type === 'solid' ? p.solid : p.base;
     }
     const fo = op < 1 ? ` fill-opacity="${f(op)}"` : '';
-    body += `<path d="${d}" fill="${fill}"${fo}/>`;
-    body += `<path d="${eyeD}" fill="${eyeOwn ? o.eyeColor : fill}"${eyeOwn ? '' : fo} fill-rule="evenodd"/>`;
+    if (o.clean && !eyeOwn) body += `<path d="${d}${eyeD}" fill="${fill}"${fo}/>`;   // one layer
+    else {
+      body += `<path d="${d}" fill="${fill}"${fo}/>`;
+      body += `<path d="${eyeD}" fill="${eyeOwn ? o.eyeColor : fill}"${eyeOwn ? '' : fo} fill-rule="evenodd"/>`;
+    }
   } else {
     defs += `<clipPath id="c${uid}"><path d="${d}"/>` +
             (eyeOwn ? '' : `<path d="${eyeD}" clip-rule="evenodd"/>`) + `</clipPath>`;
@@ -1138,13 +1247,15 @@ function buildScene(text) {
   let eye = $('eyeSel').value;
   if (eye === 'auto') eye = { square: 'square', rounded: 'rounded', fluid: 'rounded' }[state.style] || 'circle';
 
-  const out = composeSvg({
+  const scene = {
     n, g, style: state.style, ds: $('dotSize').value / 100, eye,
     paint: getPaint(), opacity: $('fillOp').value / 100,
     eyeColor: $('eyeSep').checked ? eyeF.get() : null,
     bg: $('bgSel').value === 'color' ? bgF.get() : null,
     logoTag, uid: UID
-  });
+  };
+  const out = composeSvg(scene);
+  out.lean = () => composeSvg({ ...scene, clean: true }).svg;
   out.clearedPct = clearedPct;
   out.n = n;
   return out;
@@ -1251,7 +1362,7 @@ async function render() {
     const scene = buildScene(text);
     const canvas = await rasterize(scene.svg, scene.size);
     if (my !== token) return;
-    current = { svg: scene.svg, canvas, size: scene.size, n: scene.n };
+    current = { svg: scene.svg, lean: scene.lean, canvas, size: scene.size, n: scene.n };
     qrImg.src = canvas.toDataURL('image/png');
     qrImg.style.display = 'block';
     animateTo(scene, canvas);
@@ -1322,7 +1433,7 @@ downloadPng.addEventListener('click', async () => {
 });
 downloadSvg.addEventListener('click', () => {
   if (!current) return;
-  saveBlob(new Blob([current.svg], { type: 'image/svg+xml;charset=utf-8' }), fileName('svg'));
+  saveBlob(new Blob([current.lean()], { type: 'image/svg+xml;charset=utf-8' }), fileName('svg'));
   flash('SVG downloaded');
 });
 copyBtn.addEventListener('click', () => {

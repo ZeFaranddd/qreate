@@ -43,7 +43,7 @@ While the field is empty, the code points to https://make-qreate.vercel.app/ and
 ### Export
 
 - PNG at 512, 1024, 2048, or 4096 px.
-- SVG.
+- SVG with clean geometry for design tools: merged outlines, anchor points only where the shape turns, and four-point circles.
 - Copy the image to your clipboard.
 - Type your own file name, or pick a suggestion. The automatic name stays short:
   - For a link, the domain plus the last page, such as `qr-apps-ft-ugm-ac-id-kerjapraktik`. Links ending in an ID or a query keep only the domain.
