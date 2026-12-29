@@ -275,6 +275,106 @@ input[type=checkbox]:checked{background-color:var(--pop);background-position:rig
 .say #inputText::placeholder{color:#9a98a8;opacity:1;font-weight:500}
 .deftag{position:absolute;right:16px;top:50%;transform:translateY(-50%);border-radius:99px;background:#ececf1;color:#6b6979;padding:3px 11px;font-size:11.5px;font-weight:600;pointer-events:none}
 .say:has(.deftag:not([hidden])) #inputText{padding-right:70px}
+/* phones: body.port = narrow upright, body.short = low landscape */
+.tray{display:none}
+body.compact .tray{display:grid;grid-template-columns:repeat(4,1fr);background:var(--deep);color:#fff;border-radius:30px;padding:6px}
+body.compact .tray .sat{position:static;width:auto;min-width:0;gap:2px;padding:4px 0;font-size:10.5px}
+body.compact .tray .sat i{width:44px;height:32px;border-radius:99px;background:none;color:inherit;transform:none}
+body.compact .tray .sat svg{width:24px;height:24px}
+body.compact .tray .sat b{font-size:26px;line-height:1}
+body.compact .tray #satColor i span{width:24px;height:24px;border-width:2px}
+body.compact .tray .sat img{width:28px;height:28px;border-radius:8px;padding:2px}
+body.compact .tray .sat:active i{background:var(--pop);color:var(--deep)}
+body.compact header{flex-wrap:nowrap;gap:8px;padding:12px 16px}
+body.compact .id{flex:1 1 auto;gap:9px}
+body.compact .mark{width:34px;height:34px}
+body.compact .brand{font-size:17px}
+body.compact .slogan{display:none}
+body.compact .hist{order:0;width:auto;margin:0;gap:4px}
+body.compact .hist:not(:has(:enabled)),body.compact header:has(.worlds.all) .hist{display:none}
+body.compact .hist button{width:34px;height:34px;padding:0;font-size:0}
+body.compact .hist button::before{font-size:18px;line-height:1}
+body.compact #undo::before{content:'\21B6'}
+body.compact #redo::before{content:'\21B7'}
+body.compact .worlds{flex:none;gap:9px;padding:0 4px}
+body.compact .worlds button{width:28px;height:28px;transform:none}
+body.compact .worlds:not(.all) button[aria-pressed=false]{display:none}
+body.compact .worlds.all button[aria-pressed=true]{transform:scale(1.2)}
+body.compact .status{min-height:30px;cursor:pointer;gap:4px 10px}
+body.compact .status:not(.more) #conLine,body.compact .status:not(.more) #covLine{display:none}
+body.compact .qr-wrap{touch-action:pan-y}
+body.compact .orbit{margin:0}
+body.compact.open .tray{display:none}
+
+body.port .stage{gap:14px}
+body.port .orbit{--q:min(100cqw - 44px,100cqh - 62px,460px)}
+body.port .tray{margin:0 14px 8px}
+body.port.open .orbit{--q:min(100cqw - 56px,100cqh - 20px,460px)}
+
+body.short .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,380px);grid-template-rows:auto minmax(0,1fr) auto;column-gap:10px;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.short .stage{grid-column:1;grid-row:1/-1;gap:8px}
+body.short .orbit{--q:min(100cqw - 32px,100cqh - 60px,520px)}
+body.short header{grid-column:2;grid-row:1;padding:10px 12px 4px 0}
+body.short .tray{grid-column:2;grid-row:2;align-self:center;margin:0 12px 0 0}
+body.short .dock{grid-column:2;grid-row:3;flex-wrap:wrap;gap:8px;padding:4px 12px calc(10px + env(safe-area-inset-bottom)) 0}
+body.short .say{flex:1 0 100%;border-radius:20px;padding:5px 16px 6px}
+body.short #inputText{font-size:16px;max-height:44px}
+body.short .dock>button{height:44px;font-size:12px;padding:0 15px}
+body.short .dock #downloadPng{flex:1}
+body.short #shuffle span{display:none}
+body.short .toast{bottom:12px}
+body.short.open .app{grid-template-columns:minmax(0,1fr);padding-right:var(--panel)}
+body.short.open .app>header,body.short.open .dock,body.short.open .status{display:none}
+body.short.open .orbit{--q:min(100cqw - 32px,100cqh - 28px,520px)}
+body.short{--panel:min(440px,56vw)}
+body.short .ink{top:0;left:auto;right:0;width:var(--panel);height:100%;clip-path:ellipse(0% 0% at 100% 50%)}
+body.short.open .ink{clip-path:ellipse(100% 140% at 100% 50%)}
+body.short .scroll{height:100%;margin:0;padding:0 14px 20px 36px}
+body.short .modes{flex-wrap:nowrap;justify-content:space-between;gap:0;padding:10px 0 8px;margin-bottom:6px}
+body.short .modes button{padding:7px 7px;font-size:10px}
+body.short .modes .x{margin-left:0;font-size:18px;padding:4px 6px}
+body.short .title{font-size:18px;margin-bottom:12px;text-align:left}
+body.short .tile svg,body.short .eye svg{width:56px;height:56px;padding:12px;border-radius:20px}
+body.short .picker{top:8px!important;max-height:calc(100dvh - 16px);overflow:auto}
+@media (max-width:360px){body.port .dock{gap:6px;padding-left:10px;padding-right:10px}body.port .dock>button{padding:0 13px;font-size:11px}body.port #inputText{font-size:15px}body.port #inputText::placeholder{font-size:13px}}
+/* tool circles on phones */
+body.compact .tray{background:none;color:var(--fg);padding:0;border-radius:0;gap:6px;justify-items:center;--dot:clamp(50px,8.5dvh,62px)}
+body.compact .tray .sat{gap:5px;padding:0;font-size:11px}
+body.compact .tray .sat i{width:var(--dot);height:var(--dot);border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 12px 22px -14px rgba(0,0,0,.7);transition:transform .35s var(--spring),border-radius .35s var(--spring),background .2s}
+body.compact .tray .sat svg{width:28px;height:28px}
+body.compact .tray #satColor i span{width:calc(var(--dot) - 20px);height:calc(var(--dot) - 20px);border-width:3px}
+body.compact .tray .sat img{width:34px;height:34px;border-radius:10px;padding:3px}
+body.compact .tray .sat:hover i{transform:none;border-radius:50%}
+body.compact .tray .sat:active i{transform:scale(.86) rotate(-10deg);border-radius:34%;background:var(--pop);color:var(--deep)}
+body.short .tray{--dot:clamp(46px,14dvh,62px)}
+/* phone panel: slides as one sheet, the page behind never animates its size */
+@media (max-width:820px){
+  .app{transition:none}
+  body.open .app{padding-bottom:calc(60dvh + 4px)}
+  .ink,body.open .ink{clip-path:ellipse(132% 100% at 50% 100%)}
+  .ink{transform:translateY(101%);transition:transform .34s cubic-bezier(.4,0,.6,1)}
+  body.open .ink{transform:none;transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+  .modes{padding-top:22px;touch-action:none}
+  .modes::before{content:'';position:absolute;top:6px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:9px;background:rgba(255,255,255,.35)}
+}
+body.short .app{transition:none}
+body.short .ink,body.short.open .ink{clip-path:ellipse(100% 140% at 100% 50%)}
+body.short .ink{transform:translateX(101%);transition:transform .34s cubic-bezier(.4,0,.6,1)}
+body.short.open .ink{transform:none;transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+body.short .modes{padding-top:10px;touch-action:auto}
+body.short .modes::before{display:none}
+.fname{margin-bottom:16px}
+.fname>label{display:block;margin-bottom:6px;font-weight:600}
+.fname-box{display:flex;align-items:center;gap:4px;background:#fff;color:var(--deep);border-radius:99px;padding:4px 6px 4px 18px}
+.fname-box:focus-within{outline:3px solid var(--pop)}
+.fname-box input{flex:1;min-width:0;height:40px;border:0;background:none;outline:0;font-weight:600;font-size:16px;text-overflow:ellipsis}
+.fname-box input::placeholder{color:#8a889a;font-weight:500}
+.fname-box span{opacity:.55;font-weight:600;padding-right:10px}
+.fname-box button{border:0;border-radius:99px;background:var(--deep);color:#fff;padding:8px 13px;cursor:pointer;font-weight:600;font-size:12px}
+.fname-ideas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fname-ideas button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:99px;background:rgba(255,255,255,.12);padding:6px 12px;cursor:pointer;font-size:12px;font-weight:500}
+.fname-ideas [aria-pressed=true]{background:var(--pop);color:var(--deep)}
+.save #savePng,.save #downloadSvg{background:var(--pop);color:var(--deep)}
 </style>
 </head>
 <body>
@@ -309,6 +409,8 @@ input[type=checkbox]:checked{background-color:var(--pop);background-position:rig
       <span id="conLine"></span><span id="covLine"></span>
     </div>
   </main>
+
+  <nav class="tray" id="tray" aria-label="Design tools"></nav>
 
   <div class="dock">
     <div class="say">
@@ -467,9 +569,14 @@ input[type=checkbox]:checked{background-color:var(--pop);background-position:rig
       <div class="logo-colors"></div>
   </section>
   <section id="paneSave"><p class="title">Export</p>
+    <div class="fname">
+      <label for="fileBase">File name</label>
+      <div class="fname-box"><input type="text" id="fileBase" maxlength="80" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="done"><span>.png</span><button type="button" id="nameReset" title="Back to the automatic name" hidden>Auto</button></div>
+      <div class="fname-ideas" id="nameIdeas" aria-label="Name suggestions"></div>
+    </div>
     <div class="row"><label for="pngSize">PNG size</label><select id="pngSize"><option value="512">512 px</option><option value="1024" selected>1024 px</option><option value="2048">2048 px</option><option value="4096">4096 px</option></select></div>
-    <div class="save"><button type="button" id="downloadSvg" disabled>Download SVG</button><button type="button" id="copyBtn" disabled>Copy image</button></div>
-    <p class="note">The Download PNG button uses this size. Files stay transparent unless you pick a background under Color.</p>
+    <div class="save"><button type="button" id="savePng" disabled>Download PNG</button><button type="button" id="downloadSvg" disabled>Download SVG</button><button type="button" id="copyBtn" disabled>Copy image</button></div>
+    <p class="note">Files stay transparent unless you pick a background under Color.</p>
     <p class="note">Your design is saved in this browser only. Nothing you type is uploaded.</p>
     <div class="save"><button type="button" id="reset">Reset design</button></div>
   </section>
@@ -1434,7 +1541,7 @@ function partAt(e) {
   if (Math.abs(c - n / 2) < n * .17 && Math.abs(y - n / 2) < n * .17) return 'paneLogo';
   return 'paneShape';
 }
-qrWrap.addEventListener('click', e => { const p = partAt(e); if (p) openPane(p); });
+qrWrap.addEventListener('click', e => { if (swiped) return void (swiped = false); const p = partAt(e); if (p) openPane(p); });
 const stage = $('stage');
 stage.addEventListener('pointermove', e => {
   if (calm.matches || e.pointerType !== 'mouse') return;
@@ -1475,7 +1582,10 @@ async function openPane(id) {
   current_pane = id;
   openers.forEach(b => b.setAttribute('aria-expanded', b.dataset.pane === id));
   document.querySelectorAll('#modes [data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === id));
+  const flip = !!from !== !!id && matchMedia('(max-width:820px), (max-height:520px)').matches && !calm.matches;
+  const orbit = document.querySelector('.orbit'), was = flip && orbit.getBoundingClientRect();
   document.body.classList.toggle('open', !!id);
+  if (flip) glide(orbit, was, !!id);
   if (!id) { setTimeout(() => { if (!current_pane) $('scroll').hidden = true; }, 620); return; }
   $('scroll').hidden = false;
   const next = $(id), dir = from && ORDER.indexOf(id) < ORDER.indexOf(from) ? -1 : 1;
@@ -1484,7 +1594,7 @@ async function openPane(id) {
   if (from && from !== id && shown && shown !== next && !calm.matches) {
     await shown.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 16}px)` }], { duration: 130, easing: 'ease-in' }).finished;
     if (mine !== paneToken) return;
-    const wide = matchMedia('(min-width:821px)').matches;
+    const wide = matchMedia('(min-width:821px)').matches || document.body.classList.contains('short');
     const rest = wide ? 'ellipse(100% 140% at 100% 50%)' : 'ellipse(132% 100% at 50% 100%)';
     const swell = wide ? 'ellipse(101.4% 148% at 100% 50%)' : 'ellipse(136% 101.5% at 50% 100%)';
     $('drawer').animate([{ clipPath: rest }, { clipPath: swell }, { clipPath: rest }], { duration: 520, easing: 'ease-in-out' });
@@ -1503,7 +1613,26 @@ openers.forEach(b => b.addEventListener('click', () => {
   opener = b;
   openPane(b.getAttribute('aria-expanded') === 'true' ? null : b.dataset.pane);
 }));
-function closePane() { openPane(null); if (opener) opener.focus({ preventScroll: true }); }
+let byKeyboard = false;
+addEventListener('keydown', () => byKeyboard = true, true);
+addEventListener('pointerdown', () => byKeyboard = false, true);
+function closePane() {
+  openPane(null);
+  if (byKeyboard && opener) opener.focus({ preventScroll: true });
+  else if (document.activeElement) document.activeElement.blur();
+}
+function glide(el, was, opening) {
+  const now = el.getBoundingClientRect();
+  if (!now.width || !was.width) return;
+  const dx = was.left + was.width / 2 - now.left - now.width / 2, dy = was.top + was.height / 2 - now.top - now.height / 2;
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${was.width / now.width})` }, { transform: 'none' }],
+    { duration: opening ? 480 : 380, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  if (!opening && document.body.classList.contains('compact')) {
+    [...document.querySelectorAll('.tray .sat')].forEach((b, k) => b.animate(
+      [{ opacity: 0, transform: 'translateY(14px) scale(.6)' }, { opacity: 1, transform: 'none' }],
+      { duration: 420, delay: 90 + k * 45, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' }));
+  }
+}
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('open')) closePane(); });
 $('closeDrawer').addEventListener('click', closePane);
 openPane(null);
@@ -1754,10 +1883,91 @@ addEventListener('paste', e => {
   const file = [...e.clipboardData.files].find(f => f.type.startsWith('image/'));
   if (file) { e.preventDefault(); useAsLogo(file); }
 });
-function fileName(ext) {
-  const slug = content().replace(/^https?:\/\/(www\.)?/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '');
-  return `qr-${slug || 'code'}.${ext}`;
+// Short, readable file names: the domain plus the last page, or a few words of a text.
+const AUTH_WORDS = /^(auth|oauth2?|sso|login|signin|signup|logout|callback|authorize|token|session|verify|reset|invite|viewform|formresponse|edit|view|preview|index|home)$/i;
+function slugify(text, max) {
+  let out = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+  if (out.length > max) out = out.slice(0, out[max] === '-' ? max : Math.max(out.lastIndexOf('-', max), 0) || max);
+  return out.replace(/-+$/, '');
 }
+function looksLikeId(part) {
+  if (AUTH_WORDS.test(part) || /[=&%:;,@~+]/.test(part) || /^\d+$/.test(part)) return true;
+  if (part.length > 60 || /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(part)) return true;
+  const words = part.split(/[-_.]+/).filter(Boolean);
+  return words.some(w =>
+    (/\d[a-z]+\d|[a-z]\d+[a-z]/i.test(w) && w.length >= 5) ||   // letters and digits shuffled
+    (/^[0-9a-f]{8,}$/i.test(w) && /\d/.test(w)) ||
+    (w.length >= 6 && /^[a-z]+$/i.test(w) && !/[aeiouy]/i.test(w)) ||
+    (w.length >= 6 && (w.match(/[a-z][A-Z]/g) || []).length >= 2 && w.length / (w.match(/[A-Z]/g) || [1]).length < 3.5));
+}
+function parseLink(text) {
+  if (/\s/.test(text) || !/^(https?:\/\/|([a-z0-9-]+\.)+[a-z]{2,}([\/?#:]|$))/i.test(text)) return null;
+  try { return new URL(/^https?:/i.test(text) ? text : 'https://' + text); } catch (e) { return null; }
+}
+function autoName() {
+  const text = content().trim();
+  const link = parseLink(text);
+  if (link) {
+    const host = slugify(link.hostname.replace(/^www\./i, ''), 40);
+    // A query or an "=" means the address ends in an ID, so the domain is enough.
+    if (link.search || link.hash.includes('=')) return { full: 'qr-' + host, domain: 'qr-' + host };
+    const parts = link.pathname.split('/').filter(Boolean).map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } });
+    let page = parts.length ? parts[parts.length - 1].replace(/\.(html?|php|aspx?|jsp|pdf)$/i, '') : '';
+    if (parts.some(p => /^(auth|oauth2?|sso)$/i.test(p)) || looksLikeId(page)) page = '';
+    page = slugify(page, 30);
+    return { full: ['qr', host, page].filter(Boolean).join('-'), domain: 'qr-' + host };
+  }
+  let name;
+  const wifi = /^WIFI:.*?S:((\\.|[^;])*)/i.exec(text), card = /^BEGIN:VCARD[\s\S]*?\nFN[^:]*:(.*)/i.exec(text);
+  const mail = /^(?:mailto:)?([^\s@:?]+)@[^\s@]+\.[a-z]{2,}/i.exec(text);
+  if (wifi) name = 'wifi-' + slugify(wifi[1], 24);
+  else if (card) name = 'contact-' + slugify(card[1], 24);
+  else if (mail) name = 'email-' + slugify(mail[1], 24);
+  else if (/^(tel:|sms:|smsto:)?\+?[\d\s().-]{7,}$/i.test(text)) name = 'phone';
+  else {
+    // the first few words of the first line are enough to recognise it
+    const words = slugify(text.split('\n')[0].replace(/https?:\/\/\S+/g, ''), 200).split('-').filter(w => w && !looksLikeId(w) | /^\d{1,4}$/.test(w));
+    name = slugify(words.slice(0, 4).join('-'), 30) || 'text';
+  }
+  name = 'qr-' + name.replace(/-+$/, '');
+  return { full: name, domain: name };
+}
+const cleanName = v => v.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.(png|svg)$/i, '').replace(/^[.\s-]+|[.\s-]+$/g, '').slice(0, 80);
+let nameFor = null;
+function syncName() {
+  const field = $('fileBase'), auto = autoName();
+  // a typed name belongs to the content it was typed for
+  if (nameFor !== null && nameFor !== content()) { field.value = ''; nameFor = null; }
+  field.placeholder = auto.full;
+  $('nameReset').hidden = !field.value;
+  const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const ideas = [...new Set([auto.full, auto.domain, `${auto.full}-${day}`])];
+  $('nameIdeas').replaceChildren(...ideas.map(idea => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = idea;
+    b.setAttribute('aria-pressed', (cleanName(field.value) || auto.full) === idea);
+    b.addEventListener('click', () => { field.value = idea === auto.full ? '' : idea; nameFor = field.value ? content() : null; syncName(); });
+    return b;
+  }));
+}
+function fileName(ext) {
+  syncName();
+  return `${cleanName($('fileBase').value) || autoName().full}.${ext}`;
+}
+$('fileBase').addEventListener('input', () => {
+  nameFor = $('fileBase').value ? content() : null;
+  $('nameReset').hidden = !$('fileBase').value;
+  const now = cleanName($('fileBase').value) || $('fileBase').placeholder;
+  [...$('nameIdeas').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === now));
+});
+$('fileBase').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('nameReset').addEventListener('click', () => { $('fileBase').value = ''; nameFor = null; syncName(); });
+$('savePng').addEventListener('click', () => $('downloadPng').click());
+new MutationObserver(() => $('savePng').disabled = $('downloadPng').disabled).observe($('downloadPng'), { attributes: true, attributeFilter: ['disabled'] });
+input.addEventListener('input', syncName);
+document.querySelectorAll('[data-pane=paneSave], [data-go=paneSave]').forEach(b => b.addEventListener('click', syncName));
+$('savePng').disabled = $('downloadPng').disabled;
 
 buildHandles();
 syncStopControls();
@@ -1873,6 +2083,87 @@ setWorld(0);
 fitInput();
 syncSats();
 boot().then(() => { animateNext = true; schedule(); });
+
+// Phone layouts: tools move from around the code into one tray.
+const shortMq = matchMedia('(max-height:520px) and (min-width:540px) and (orientation:landscape)');
+const narrowMq = matchMedia('(max-width:600px)');
+const sats = [...document.querySelectorAll('.sat')];
+function layout() {
+  const short = shortMq.matches, port = !short && narrowMq.matches, compact = short || port;
+  document.body.classList.toggle('short', short);
+  document.body.classList.toggle('port', port);
+  document.body.classList.toggle('compact', compact);
+  const home = compact ? $('tray') : document.querySelector('.orbit');
+  if (sats[0].parentNode !== home) home.append(...sats);
+  if (!compact) $('worlds').classList.remove('all');
+  requestAnimationFrame(() => { fitInput(); moveBlob(); });
+}
+shortMq.addEventListener('change', layout);
+narrowMq.addEventListener('change', layout);
+layout();
+
+// One theme dot on phones; tap it to see all five.
+$('worlds').addEventListener('click', e => {
+  if (!document.body.classList.contains('compact') || !e.target.closest('button')) return;
+  if (!$('worlds').classList.contains('all')) { e.stopPropagation(); $('worlds').classList.add('all'); }
+  else setTimeout(() => $('worlds').classList.remove('all'), 0);
+}, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#worlds')) $('worlds').classList.remove('all'); });
+document.querySelector('.status').addEventListener('click', e => e.currentTarget.classList.toggle('more'));
+
+// Tell touch users about swiping, once.
+if (document.body.classList.contains('compact') && matchMedia('(pointer:coarse)').matches) {
+  try {
+    if (!localStorage.getItem('qreate.swipeHint')) {
+      localStorage.setItem('qreate.swipeHint', '1');
+      setTimeout(() => say('Swipe the code to change its style'), 900);
+    }
+  } catch (e) {}
+}
+
+// Swipe the code to flip through module styles.
+let swipe = null, swiped = false;
+qrWrap.addEventListener('pointerdown', e => { swiped = false; swipe = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]; });
+qrWrap.addEventListener('pointercancel', () => swipe = null);
+qrWrap.addEventListener('pointerup', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe[0], dy = e.clientY - swipe[1];
+  swipe = null;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  swiped = true;
+  const list = [...$('tiles').children], at = Math.max(0, list.findIndex(t => t.classList.contains('sel')));
+  const next = list[(at + (dx < 0 ? 1 : -1) + list.length) % list.length];
+  next.click();
+  say(next.textContent.trim() + ' style');
+});
+function say(text) {
+  const t = $('toast');
+  t.textContent = text;
+  clearTimeout(say.t);
+  say.t = setTimeout(() => t.textContent = '', 2200);
+}
+
+// Upright phones: pull the panel header down to close it.
+let pull = null;
+$('modes').addEventListener('pointerdown', e => {
+  if (matchMedia('(max-width:820px)').matches && !document.body.classList.contains('short')) pull = { y: e.clientY, t: e.timeStamp, d: 0 };
+});
+addEventListener('pointermove', e => {
+  if (!pull) return;
+  pull.d = Math.max(0, e.clientY - pull.y);
+  if (pull.d < 8) return;
+  $('drawer').style.transition = 'none';
+  $('drawer').style.transform = `translateY(${pull.d}px)`;
+});
+function release(e) {
+  if (!pull) return;
+  const far = pull.d > 90 || (pull.d > 30 && pull.d / (e.timeStamp - pull.t) > .5);
+  pull = null;
+  $('drawer').style.transition = $('drawer').style.transform = '';
+  if (far) closePane();
+}
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
 </script>
 </body>
 </html>

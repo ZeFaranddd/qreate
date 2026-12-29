@@ -45,6 +45,9 @@ While the field is empty, the code points to https://make-qreate.vercel.app/ and
 - PNG at 512, 1024, 2048, or 4096 px.
 - SVG.
 - Copy the image to your clipboard.
+- Type your own file name, or pick a suggestion. The automatic name stays short:
+  - For a link, the domain plus the last page, such as `qr-apps-ft-ugm-ac-id-kerjapraktik`. Links ending in an ID or a query keep only the domain.
+  - For text, the first few words.
 
 ### Extras
 
@@ -52,7 +55,8 @@ While the field is empty, the code points to https://make-qreate.vercel.app/ and
 - **Shuffle** rolls the dice and gives you a new combination of style and colors.
 - Undo, redo, and reset.
 - Your design is saved automatically in the same browser.
-- Works on both desktop and mobile.
+- Layouts for desktop and for phones held upright or sideways.
+- On a phone, swipe the QR code to change its module style, tap the theme dot to switch page themes, and tap the scan status for details. With the phone upright, pull the panel header down to close it.
 
 ## Keyboard shortcuts
 
